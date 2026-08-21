@@ -34,7 +34,7 @@ services:
 
   backend:
     build:
-      context: ./backend
+      context: .
       dockerfile: Dockerfile
     container_name: rag_backend
     restart: unless-stopped

@@ -1,9 +1,10 @@
 {
-  "name": "universal-ai-rag-chatbot",
+  "name": "docmind-ai",
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "npm --prefix frontend run dev",
+    "start": "python3 run.py",
+    "dev": "python3 run.py",
     "build": "npm --prefix frontend run build",
     "test:frontend": "npm --prefix frontend run test",
     "test:backend": "pytest tests/ -v",
