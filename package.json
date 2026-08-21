@@ -1,0 +1,12 @@
+{
+  "name": "universal-ai-rag-chatbot",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "test:frontend": "npm --prefix frontend run test",
+    "test:backend": "pytest tests/ -v",
+    "test": "npm run test:backend && npm run test:frontend"
+  }
+}
