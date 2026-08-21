@@ -1,6 +1,6 @@
-# Universal AI RAG Chatbot - Complete Testing Strategy
+# DocMind.AI - Complete Testing Strategy
 
-This document outlines the testing architecture, suites, fixtures, mocking mechanisms, and test execution procedures for both backend and frontend layers of the Universal AI RAG Chatbot.
+This document outlines the testing architecture, suites, fixtures, mocking mechanisms, and test execution procedures for both backend and frontend layers of DocMind.AI.
 
 ---
 

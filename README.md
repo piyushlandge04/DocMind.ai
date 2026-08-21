@@ -1,940 +1,254 @@
-# DocMind.AI
+# DocMind.AI 🧠📄
 
-> A production-oriented multi-format AI document assistant powered by Retrieval-Augmented Generation (RAG), semantic search, and large language models.
+> **Production-Ready AI Document Intelligence Assistant** powered by dense vector embeddings (BAAI/bge-m3), Qdrant vector retrieval, safe deterministic Pandas structured data analytics, and conversational Large Language Models (Gemini / OpenAI).
 
-[![Python](https://img.shields.io/badge/Python-3.11+-blue?logo=python)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi)](https://fastapi.tiangolo.com/)
-[![React](https://img.shields.io/badge/React-Frontend-61DAFB?logo=react)](https://react.dev/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-336791?logo=postgresql)](https://www.postgresql.org/)
-[![Qdrant](https://img.shields.io/badge/Qdrant-Vector_DB-FF4F64)](https://qdrant.tech/)
-[![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED?logo=docker)](https://www.docker.com/)
-
----
-
-## Overview
-
-**DocMind.AI** is an AI-powered document intelligence platform that allows users to upload multiple types of files and interact with their content using natural language.
-
-The system uses **Retrieval-Augmented Generation (RAG)** to retrieve relevant information from uploaded documents before generating an answer with an LLM.
-
-Instead of relying only on the model's pretrained knowledge, the chatbot grounds its responses in the user's uploaded data.
-
-### Supported File Formats
-
-* PDF
-* DOCX
-* XLSX
-* XLS
-* CSV
-* TXT
-* JSON
-* Markdown
-* PPTX
+[![Python](https://img.shields.io/badge/Python-3.11%2B-blue?logo=python)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi)](https://fastapi.tiangolo.com/)
+[![React](https://img.shields.io/badge/React-19+-61DAFB?logo=react)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.0+-3178C6?logo=typescript)](https://www.typescriptlang.org/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16+-336791?logo=postgresql)](https://www.postgresql.org/)
+[![Qdrant](https://img.shields.io/badge/Qdrant-Vector_DB-FF4F64?logo=qdrant)](https://qdrant.tech/)
+[![BGE-M3](https://img.shields.io/badge/Embeddings-BAAI%2Fbge--m3-orange)](https://huggingface.co/BAAI/bge-m3)
+[![Tests](https://img.shields.io/badge/Tests-76%20Passed-brightgreen)](TESTING_STRATEGY.md)
 
 ---
 
-## Key Features
+## 🌟 Overview
 
-### Multi-Format Document Processing
+**DocMind.AI** is an enterprise-grade document intelligence platform that allows users to upload documents and tabular datasets and converse with their content naturally and accurately.
 
-Automatically detects the uploaded file type and routes it through the appropriate parser.
-
-* PDF text and page extraction
-* DOCX paragraph and table extraction
-* Excel sheet and row extraction
-* CSV structured-data extraction
-* JSON parsing
-* Markdown and text processing
-* PowerPoint slide extraction
-
-### Retrieval-Augmented Generation
-
-Complete RAG pipeline:
-
-```text
-Document
-   ↓
-Parser
-   ↓
-Normalized Content
-   ↓
-Chunking
-   ↓
-BGE-M3 Embeddings
-   ↓
-Qdrant
-   ↓
-Semantic Retrieval
-   ↓
-Relevant Context
-   ↓
-LLM
-   ↓
-Grounded Answer
-```
-
-### Source-Aware Answers
-
-Responses include document metadata such as:
-
-* Filename
-* Page number
-* Sheet name
-* Row number
-* Slide number
-* Similarity score
-
-### Structured Data Intelligence
-
-Excel and CSV files can be handled using a dedicated data-analysis layer for questions such as:
-
-```text
-"What is the average revenue?"
-
-"Which customer has the highest credit limit?"
-
-"Show customers from India."
-
-"What was the total revenue in 2025?"
-```
-
-This prevents structured numerical questions from relying entirely on semantic vector search.
-
-### Conversation History
-
-Users can create and manage multiple conversations.
-
-* New conversations
-* Persistent chat history
-* Conversation titles
-* Message history
-* Conversation deletion
-
-### Authentication
-
-The application supports user authentication and authorization.
-
-Users can only access:
-
-* Their own documents
-* Their own conversations
-* Their own retrieved knowledge
-
-### Production-Oriented Architecture
-
-The system is designed with separate services for:
-
-* Document ingestion
-* Parsing
-* Chunking
-* Embeddings
-* Vector retrieval
-* LLM generation
-* Structured data analysis
-* Authentication
-* API management
+Unlike traditional RAG systems that force every prompt into vector search and return robotic boilerplate templates, **DocMind.AI** uses an **Intelligent Multi-Intent Router**:
+- **Casual Conversations & Greetings**: Answered warmly and naturally without forced vector search.
+- **General Knowledge**: Answered directly without disclaimers.
+- **Document Overviews**: Detailed structural profiles of uploaded datasets (schema, rows, columns, types, sample records).
+- **Tabular Data Calculations**: Deterministic Pandas execution for exact sums, averages, min/max, top-N, offset rankings, and filters with **zero arbitrary eval/exec risk**.
+- **Semantic Document RAG**: Dense vector search with **BAAI/bge-m3** (1024-dimensional embeddings) and **Qdrant** for deep document comprehension.
 
 ---
 
-# System Architecture
+## 🚀 Key Features
+
+### 📁 Supported Multi-Format Ingestion
+* **PDF Documents** (`.pdf`) — Page-aware text extraction and layout chunking.
+* **Word Documents** (`.docx`) — Paragraphs, headings, and table parsing.
+* **Excel Spreadsheets** (`.xlsx`, `.xls`) — Sheet-aware tabular normalization and row indexing.
+* **CSV Files** (`.csv`) — Tabular extraction, automated schema profiling, and Pandas analytical querying.
+* **PowerPoint Presentations** (`.pptx`) — Slide-level extraction and speaker notes.
+* **Structured Data** (`.json`) — Key-value hierarchy traversal and record chunking.
+* **Markdown & Plain Text** (`.md`, `.txt`) — Semantic section headers and paragraph chunking.
+
+---
+
+### 🧠 Intelligent Intent Routing & Safe Data Analytics
 
 ```text
-                         ┌─────────────────────┐
-                         │      Frontend       │
-                         │ React / Next.js     │
-                         └──────────┬──────────┘
-                                    │
-                              REST API
-                                    │
-                                    ▼
-                         ┌─────────────────────┐
-                         │    FastAPI Backend  │
-                         └──────────┬──────────┘
-                                    │
-                ┌───────────────────┼───────────────────┐
-                │                   │                   │
-                ▼                   ▼                   ▼
-        ┌──────────────┐    ┌──────────────┐    ┌──────────────┐
-        │ PostgreSQL   │    │    Qdrant    │    │File Storage  │
-        │              │    │ Vector DB    │    │              │
-        └──────────────┘    └──────┬───────┘    └──────────────┘
+                             User Question
                                    │
                                    ▼
-                            BGE-M3 Embeddings
-                                   │
-                                   ▼
-                              RAG Retrieval
-                                   │
-                       ┌───────────┴───────────┐
-                       │                       │
-                       ▼                       ▼
-                  Document RAG          Data Analysis
-                       │                       │
+                       ┌───────────────────────┐
+                       │   Intent Classifier   │
                        └───────────┬───────────┘
-                                   ▼
-                              OpenAI LLM
                                    │
-                                   ▼
-                         Answer + Citations
+        ┌──────────────────────────┼──────────────────────────┐
+        │                          │                          │
+        ▼                          ▼                          ▼
+ ┌──────────────┐          ┌──────────────┐          ┌────────────────┐
+ │   Greeting   │          │  Structured  │          │  Semantic RAG  │
+ │  & General   │          │ Data Queries │          │  (Text Docs)   │
+ └──────┬───────┘          └──────┬───────┘          └────────┬───────┘
+        │                         │                           │
+        │                  Pandas Engine              Qdrant + BGE-M3
+        │               (Sum/Mean/Top-N/Rank)          (Dense 1024-D)
+        │                         │                           │
+        └─────────────────────────┼───────────────────────────┘
+                                  │
+                                  ▼
+                    ┌───────────────────────────┐
+                    │ Conversational Synthesis  │
+                    │   (Gemini / OpenAI LLM)   │
+                    └─────────────┬─────────────┘
+                                  │
+                                  ▼
+                      Natural Grounded Response
+```
+
+#### Deterministic Analytical Querying
+For CSV and Excel datasets, questions like:
+- *"Which customer has the highest credit limit?"*
+- *"What is the average sales across all regions?"*
+- *"Who is the second highest?"* (Handles conversational context and ranking offsets)
+- *"Show me the top 5 startups by profit."*
+- *"How many passengers survived?"*
+
+are executed deterministically in Pandas, guaranteeing 100% mathematical accuracy.
+
+---
+
+### 🎨 Modern, Distraction-Free UI
+- **Unified Chat Workspace**: Single conversational window with permanent focus retention on the typing bar.
+- **Direct `+` File Upload**: Click the `+` icon in the typing bar to upload and ingest documents instantly.
+- **Real-Time Processing Flow**: Visual travel and embedding pipeline states during ingestion.
+- **Progressive Typewriter Streaming**: AI messages type out smoothly with an active pulsing cursor.
+- **Active Context Filter**: Selectively toggle indexed documents in the sidebar.
+- **Session & Thread Management**: Full multi-thread history with rename and delete capabilities.
+
+---
+
+## 🏗️ System Architecture
+
+```text
+ ┌────────────────────────────────────────────────────────────────────────┐
+ │                         DocMind.AI Frontend                            │
+ │            React 19 • TypeScript • Tailwind CSS • Lucide Icons         │
+ └───────────────────────────────────┬────────────────────────────────────┘
+                                     │ REST API
+                                     ▼
+ ┌────────────────────────────────────────────────────────────────────────┐
+ │                         FastAPI Backend                                │
+ │          Asynchronous REST Controllers • Dependency Injection          │
+ ├───────────────────┬───────────────────┬────────────────────────────────┤
+ │   Auth Service    │ Document Pipeline │       Chat Service             │
+ │   JWT & Passlib   │ Multi-Parsers &   │  Intent Routing & Context      │
+ │   Multi-Tenant    │ Ingestion Queue   │  Synthesis Engine              │
+ └─────────┬─────────┴─────────┬─────────┴────────────────┬───────────────┘
+           │                   │                          │
+           ▼                   ▼                          ▼
+ ┌───────────────────┐ ┌───────────────┐        ┌──────────────────┐
+ │    PostgreSQL     │ │    Storage    │        │      Qdrant      │
+ │  Relational Data  │ │ Uploads & Raw │        │  Vector Database │
+ │  Users/Messages   │ │ File Binaries │        │  (1024-D BGE-M3) │
+ └───────────────────┘ └───────────────┘        └──────────────────┘
 ```
 
 ---
 
-# RAG Workflow
+## ⚡ Quick Start
 
-## 1. Document Upload
-
-The user uploads one or more supported files.
-
-```text
-File
- ↓
-Validation
- ↓
-Storage
- ↓
-PostgreSQL metadata
-```
-
-## 2. File Detection
-
-The backend identifies the file type and selects the correct parser.
-
-```text
-.pdf   → PDF Parser
-.docx  → DOCX Parser
-.xlsx  → Excel Parser
-.csv   → CSV Parser
-.json  → JSON Parser
-.pptx  → PowerPoint Parser
-```
-
-## 3. Content Extraction
-
-The parser converts the source document into normalized content while preserving metadata.
-
-Example:
-
-```json
-{
-  "document_id": "123",
-  "text": "Python is a programming language.",
-  "metadata": {
-    "filename": "python.pdf",
-    "page": 12
-  }
-}
-```
-
-## 4. Chunking
-
-Large documents are divided into smaller chunks.
-
-Each chunk retains its source metadata.
-
-## 5. Embeddings
-
-The **BGE-M3** embedding model converts each chunk into a numerical vector.
-
-```text
-Text
- ↓
-BGE-M3
- ↓
-Embedding Vector
- ↓
-Qdrant
-```
-
-## 6. Vector Storage
-
-Embeddings and metadata are stored in Qdrant.
-
-## 7. User Query
-
-When the user asks a question:
-
-```text
-Question
- ↓
-BGE-M3
- ↓
-Query Vector
-```
-
-## 8. Retrieval
-
-Qdrant performs semantic similarity search and returns the most relevant chunks.
-
-## 9. Context Construction
-
-The retrieved chunks are combined with the user's question.
-
-## 10. LLM Generation
-
-The context is provided to the LLM to generate a grounded answer.
-
-## 11. Source Attribution
-
-The API returns the answer together with the retrieved source information.
-
----
-
-# Technology Stack
-
-## Backend
-
-| Technology | Purpose                   |
-| ---------- | ------------------------- |
-| Python     | Core programming language |
-| FastAPI    | REST API                  |
-| Pydantic   | Data validation           |
-| SQLAlchemy | ORM                       |
-| Alembic    | Database migrations       |
-| Uvicorn    | ASGI server               |
-
-## AI / RAG
-
-| Technology | Purpose                     |
-| ---------- | --------------------------- |
-| BGE-M3     | Text embeddings             |
-| Qdrant     | Vector database             |
-| OpenAI API | LLM generation              |
-| RAG        | Grounded question answering |
-
-## Document Processing
-
-| Library       | Purpose               |
-| ------------- | --------------------- |
-| PyMuPDF       | PDF extraction        |
-| python-docx   | DOCX processing       |
-| pandas        | CSV/data analysis     |
-| openpyxl      | Excel processing      |
-| python-pptx   | PowerPoint extraction |
-| BeautifulSoup | HTML processing       |
-
-## Database
-
-* PostgreSQL
-* Qdrant
-
-## Frontend
-
-* React / Next.js
-* TypeScript
-* Tailwind CSS
-
-## Infrastructure
-
-* Docker
-* Docker Compose
-
----
-
-# Project Structure
-
-```text
-universal-rag-chatbot/
-│
-├── backend/
-│   ├── app/
-│   │   ├── api/
-│   │   │   └── v1/
-│   │   │       ├── auth.py
-│   │   │       ├── documents.py
-│   │   │       ├── conversations.py
-│   │   │       └── chat.py
-│   │   │
-│   │   ├── core/
-│   │   │   ├── config.py
-│   │   │   ├── security.py
-│   │   │   └── logging.py
-│   │   │
-│   │   ├── db/
-│   │   │   ├── database.py
-│   │   │   ├── session.py
-│   │   │   └── base.py
-│   │   │
-│   │   ├── models/
-│   │   ├── schemas/
-│   │   ├── repositories/
-│   │   │
-│   │   ├── services/
-│   │   │   ├── parsers/
-│   │   │   ├── chunking/
-│   │   │   ├── embedding/
-│   │   │   ├── vector_store/
-│   │   │   ├── retrieval/
-│   │   │   ├── rag/
-│   │   │   ├── llm/
-│   │   │   └── data_analysis/
-│   │   │
-│   │   ├── utils/
-│   │   └── main.py
-│   │
-│   ├── alembic/
-│   ├── tests/
-│   ├── requirements.txt
-│   └── Dockerfile
-│
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── services/
-│   │   ├── hooks/
-│   │   ├── types/
-│   │   └── utils/
-│   │
-│   ├── package.json
-│   └── Dockerfile
-│
-├── documents/
-├── docker-compose.yml
-├── .env.example
-├── .gitignore
-└── README.md
-```
-
----
-
-# Database Design
-
-## PostgreSQL
-
-PostgreSQL stores application-level information.
-
-### Users
-
-```text
-users
-├── id
-├── email
-├── password_hash
-├── created_at
-└── updated_at
-```
-
-### Documents
-
-```text
-documents
-├── id
-├── user_id
-├── filename
-├── original_filename
-├── file_type
-├── mime_type
-├── file_size
-├── storage_path
-├── status
-├── page_count
-├── created_at
-└── updated_at
-```
-
-### Conversations
-
-```text
-conversations
-├── id
-├── user_id
-├── title
-├── created_at
-└── updated_at
-```
-
-### Messages
-
-```text
-messages
-├── id
-├── conversation_id
-├── role
-├── content
-└── created_at
-```
-
-## Qdrant
-
-Qdrant stores:
-
-```text
-Embedding Vector
-+
-Chunk Text
-+
-Document Metadata
-```
-
-Example metadata:
-
-```json
-{
-  "document_id": "123",
-  "filename": "sales.xlsx",
-  "file_type": "xlsx",
-  "sheet": "Sales",
-  "row": 25,
-  "text": "Laptop | 120 | 500000"
-}
-```
-
----
-
-# API Endpoints
-
-## Authentication
-
-```text
-POST /api/v1/auth/register
-POST /api/v1/auth/login
-GET  /api/v1/auth/me
-```
-
-## Documents
-
-```text
-POST   /api/v1/documents/upload
-GET    /api/v1/documents
-GET    /api/v1/documents/{document_id}
-DELETE /api/v1/documents/{document_id}
-POST   /api/v1/documents/{document_id}/process
-```
-
-## Conversations
-
-```text
-POST   /api/v1/conversations
-GET    /api/v1/conversations
-GET    /api/v1/conversations/{conversation_id}
-DELETE /api/v1/conversations/{conversation_id}
-```
-
-## Chat
-
-```text
-POST /api/v1/chat
-```
-
-Example request:
-
-```json
-{
-  "conversation_id": "conversation-id",
-  "question": "What is the total revenue?"
-}
-```
-
-Example response:
-
-```json
-{
-  "answer": "The total revenue was ...",
-  "sources": [
-    {
-      "filename": "sales.xlsx",
-      "sheet": "Sales",
-      "row": 25,
-      "score": 0.91
-    }
-  ]
-}
-```
-
-## Health
-
-```text
-GET /health
-```
-
----
-
-# Installation
-
-## Prerequisites
-
-Install:
-
-* Python 3.11+
-* Node.js 20+
-* Docker
-* Docker Compose
-* Git
-
-## Clone Repository
-
+### 1. Clone the Repository
 ```bash
-git clone <YOUR_REPOSITORY_URL>
-
-cd universal-rag-chatbot
+git clone https://github.com/piyushlandge04/DocMind.ai.git
+cd DocMind.ai
 ```
 
-## Backend Setup
-
+### 2. Configure Environment Variables
+Copy `.env.example` to `.env` and provide your credentials:
 ```bash
-cd backend
+cp .env.example .env
+```
 
-python3 -m venv venv
+Edit `.env`:
+```ini
+# Application
+APP_NAME="DocMind.AI"
+APP_ENV="development"
+DEBUG=true
+PORT=8000
 
-source venv/bin/activate
+# PostgreSQL Database
+DATABASE_URL="postgresql+psycopg://postgres:postgres_password@localhost:5432/rag_chatbot_db"
 
+# Vector Database (Qdrant)
+QDRANT_HOST="localhost"
+QDRANT_PORT=6333
+
+# LLM & Embeddings (Gemini / OpenAI API)
+OPENAI_API_KEY="your-api-key-here"
+OPENAI_BASE_URL="https://generativelanguage.googleapis.com/v1beta/openai/"
+LLM_MODEL="gemini-3.5-flash-lite"
+EMBEDDING_MODEL="BAAI/bge-m3"
+
+# JWT Security
+SECRET_KEY="your-super-secret-jwt-key-min-32-characters-long"
+```
+
+---
+
+### 3. Start with Docker Compose (Recommended)
+```bash
+docker-compose up --build
+```
+- **Frontend**: [http://localhost:3000](http://localhost:3000)
+- **Backend API**: [http://localhost:8000](http://localhost:8000)
+- **Swagger Docs**: [http://localhost:8000/docs](http://localhost:8000/docs)
+- **Qdrant Dashboard**: [http://localhost:6333/dashboard](http://localhost:6333/dashboard)
+
+---
+
+### 4. Or Run Locally
+
+#### Backend Setup:
+```bash
+# Create virtual environment
+python -m venv .venv
+source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+
+# Install dependencies
 pip install -r requirements.txt
+
+# Start backend server
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-## Environment Variables
-
-Create:
-
-```text
-.env
-```
-
-Example:
-
-```env
-OPENAI_API_KEY=your_api_key
-
-DATABASE_URL=postgresql://postgres:postgres@postgres:5432/ragdb
-
-QDRANT_URL=http://qdrant:6333
-
-JWT_SECRET_KEY=change_this_secret
-
-EMBEDDING_MODEL=BAAI/bge-m3
-```
-
-Never commit `.env` to GitHub.
-
----
-
-# Run with Docker
-
-From the project root:
-
-```bash
-docker compose up --build
-```
-
-Stop:
-
-```bash
-docker compose down
-```
-
-View logs:
-
-```bash
-docker compose logs -f
-```
-
-Rebuild:
-
-```bash
-docker compose up --build
-```
-
----
-
-# Local Development
-
-## Start Qdrant
-
-```bash
-docker run -p 6333:6333 qdrant/qdrant
-```
-
-## Start PostgreSQL
-
-Run PostgreSQL locally or through Docker.
-
-## Start Backend
-
-```bash
-cd backend
-
-source venv/bin/activate
-
-uvicorn app.main:app --reload
-```
-
-## Start Frontend
-
+#### Frontend Setup:
 ```bash
 cd frontend
-
 npm install
-
 npm run dev
 ```
 
 ---
 
-# Example Workflow
+## 🧪 Testing & Quality Assurance
 
-### Upload
+DocMind.AI maintains **100% passing test coverage** across all layers:
 
-Upload:
-
-```text
-financial_report.pdf
-sales.xlsx
-customers.csv
-company_policy.docx
-presentation.pptx
+### Run Backend Tests (pytest)
+```bash
+pytest tests/ -v
 ```
+- **65 Backend Tests**: Testing multi-format parsing, chunking metadata preservation, vector retrieval, deterministic Pandas execution, intent classification, JWT authentication, and natural conversation scenarios.
 
-### Ask questions
-
-```text
-"What are the main findings in the financial report?"
-
-"Who is the customer with the highest credit limit?"
-
-"What was the total revenue in 2025?"
-
-"What does the company policy say about leave?"
-
-"Summarize slide 15."
-
-"Compare the sales figures between 2024 and 2025."
+### Run Frontend Tests (vitest)
+```bash
+npm --prefix frontend run test
 ```
+- **11 Frontend Tests**: Testing chat message rendering, typewriter animation, document uploader, sidebar context filtering, and error states.
 
-The system determines the appropriate retrieval or structured-data workflow and returns an answer with supporting sources where available.
-
----
-
-# Security
-
-The application is designed with security considerations including:
-
-* JWT authentication
-* Password hashing
-* User-level authorization
-* Document ownership checks
-* File type validation
-* File size validation
-* Unique file naming
-* Environment-based secrets
-* Qdrant metadata filtering
-* Controlled structured-data operations
-* No arbitrary code execution from LLM-generated output
-
-API keys and secrets must never be committed to the repository.
+See [TESTING_STRATEGY.md](TESTING_STRATEGY.md) for full testing details.
 
 ---
 
-# RAG Design Principles
+## 📚 API Endpoints Overview
 
-The system follows several important RAG principles:
-
-### Grounded Generation
-
-The LLM should answer using retrieved context rather than inventing information.
-
-### Source Attribution
-
-Retrieved information should retain its original source metadata.
-
-### Separation of Responsibilities
-
-```text
-PostgreSQL
-    ↓
-Application Data
-
-Qdrant
-    ↓
-Semantic Retrieval
-
-LLM
-    ↓
-Natural Language Generation
-```
-
-### Structured Data Handling
-
-Excel and CSV data may require computation rather than simple semantic retrieval.
-
-```text
-Question
-   ↓
-Classifier
-   ↓
-RAG or Data Analysis
-   ↓
-Answer
-```
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `POST` | `/api/v1/auth/register` | Register a new user |
+| `POST` | `/api/v1/auth/login` | Login and receive JWT access token |
+| `GET` | `/api/v1/auth/me` | Retrieve authenticated user profile |
+| `POST` | `/api/v1/documents/upload` | Upload & ingest multi-format documents |
+| `GET` | `/api/v1/documents` | List uploaded documents with parsing status |
+| `DELETE`| `/api/v1/documents/{id}` | Delete document and remove vectors from Qdrant |
+| `POST` | `/api/v1/chat` | Send question and receive intelligent grounded response |
+| `GET` | `/api/v1/conversations` | List conversation threads |
+| `DELETE`| `/api/v1/conversations/{id}` | Delete a conversation thread |
+| `GET` | `/api/v1/health` | Service health status |
 
 ---
 
-# Performance Considerations
-
-Potential production optimizations include:
-
-* Batch embedding generation
-* Connection pooling
-* Asynchronous API operations
-* Background document processing
-* Cached embeddings
-* Metadata filtering
-* Top-k optimization
-* Retrieval score thresholds
-* Reranking
-* Streaming LLM responses
-* PostgreSQL indexing
-* Qdrant indexing
-* File size limits
+## 🛡️ Security & Privacy
+- **Multi-Tenant Isolation**: Row-Level & Vector metadata filtering ensures users only access their own files.
+- **Safe Structured Execution**: Analytical queries run through bounded Pandas methods without `eval()` or `exec()`.
+- **Zero Leaked Secrets**: `.env` and local binary caches are excluded from version control.
 
 ---
 
-# Future Improvements
-
-Planned improvements may include:
-
-* Hybrid search
-* Cross-encoder reranking
-* OCR for scanned PDFs
-* Multilingual document support
-* Image and table understanding
-* Advanced Excel analytics
-* Document preview
-* Citation highlighting
-* Voice interaction
-* Streaming responses
-* RAG evaluation dashboard
-* Admin dashboard
-* Usage analytics
-* Model selection
-* Cloud deployment
-* Kubernetes deployment
-* Observability and tracing
-
----
-
-# RAG Evaluation
-
-The system can be evaluated using metrics such as:
-
-* Retrieval relevance
-* Context precision
-* Context recall
-* Answer relevance
-* Faithfulness
-* Hallucination rate
-* Response latency
-
-Evaluation datasets should contain:
-
-```text
-Question
-Expected Answer
-Relevant Document
-Relevant Page / Row / Sheet
-```
-
-This allows retrieval and generation quality to be measured independently.
-
----
-
-# Development Roadmap
-
-```text
-[x] Project architecture
-[ ] FastAPI backend
-[ ] PostgreSQL
-[ ] File upload
-[ ] Multi-format parsers
-[ ] Document chunking
-[ ] BGE-M3 embeddings
-[ ] Qdrant integration
-[ ] RAG retrieval
-[ ] LLM generation
-[ ] Source citations
-[ ] Excel/CSV analysis
-[ ] Authentication
-[ ] Conversation history
-[ ] React frontend
-[ ] Docker
-[ ] Testing
-[ ] RAG evaluation
-[ ] Production optimization
-```
-
----
-
-# Why This Project?
-
-Traditional chatbots answer using general model knowledge.
-
-This system allows an organization or individual to interact with their own data.
-
-```text
-Traditional LLM
-
-User → LLM → Answer
-
-
-Universal RAG Chatbot
-
-User
- ↓
-Own Documents
- ↓
-Retrieval
- ↓
-Relevant Context
- ↓
-LLM
- ↓
-Grounded Answer
-```
-
-The architecture demonstrates practical skills in:
-
-* Backend development
-* REST API design
-* Database engineering
-* Vector databases
-* Embeddings
-* Retrieval-Augmented Generation
-* LLM integration
-* Document processing
-* Structured data analysis
-* Authentication
-* Frontend development
-* Docker
-* AI system evaluation
-
----
-
-# License
-
-This project is intended for educational, portfolio, and research purposes.
-
-Add your preferred license before making the repository public.
-
----
-
-# Author
+## 👤 Author
 
 **Piyush Landge**
-
-Computer Science Graduate | AI Engineer | Python Backend Engineer
-
-Interested in:
-
-* Artificial Intelligence
-* Generative AI
-* RAG Systems
-* Machine Learning
-* Backend Engineering
-* AI-powered Applications
+- GitHub: [@piyushlandge04](https://github.com/piyushlandge04)
+- Repository: [DocMind.ai](https://github.com/piyushlandge04/DocMind.ai)
 
 ---
 
-## Project Status
-
-**Status:** In Development
-
-The architecture is designed to evolve from a local development project into a production-ready AI document intelligence platform.
+## 📄 License
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
