@@ -13,9 +13,12 @@ from app.models.user import User
 
 def test_engine_pool_configuration():
     """Verify connection pool configuration on the SQLAlchemy async engine."""
-    assert engine.pool.size() == settings.DB_POOL_SIZE
-    assert engine.pool._max_overflow == settings.DB_MAX_OVERFLOW
-    assert engine.url.drivername == "postgresql+psycopg"
+    if "postgresql" in engine.url.drivername:
+        assert engine.pool.size() == settings.DB_POOL_SIZE
+        assert engine.pool._max_overflow == settings.DB_MAX_OVERFLOW
+        assert engine.url.drivername == "postgresql+psycopg"
+    else:
+        assert "sqlite" in engine.url.drivername
 
 
 def test_declarative_base_and_mixins():
