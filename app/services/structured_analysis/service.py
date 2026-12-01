@@ -7,6 +7,7 @@ from app.services.base import BaseService
 from app.services.structured_analysis.classifier import IntentClassifier
 from app.services.structured_analysis.executor import SafeDataExecutor
 from app.services.structured_analysis.models import (
+    AnalysisOperation,
     QuestionIntent,
     StructuredAnalysisPlan,
     StructuredAnalysisResult,

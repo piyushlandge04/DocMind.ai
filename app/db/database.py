@@ -2,6 +2,7 @@ import logging
 import os
 import socket
 from typing import Any, Dict
+from urllib.parse import urlparse
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from app.config.settings import settings
@@ -24,22 +25,28 @@ def is_postgres_server_online(host: str, port: int, timeout: float = 0.3) -> boo
 def create_db_engine() -> AsyncEngine:
     """
     Creates and configures an asynchronous SQLAlchemy 2.x engine.
-    Automatically connects to PostgreSQL if available, or seamlessly falls back
-    to a local persistent SQLite database for 100% reliable zero-configuration operation.
+    Connects directly to remote PostgreSQL/Neon instances (using pooled DATABASE_URL)
+    or local PostgreSQL if running, with local SQLite fallback only for unreachable local dev DBs.
     """
-    db_url = settings.DATABASE_URL
+    db_url = settings.async_database_url
     is_postgres = "postgresql" in db_url
 
-    if is_postgres and not is_postgres_server_online(settings.POSTGRES_HOST, settings.POSTGRES_PORT):
-        os.makedirs("data", exist_ok=True)
-        fallback_url = "sqlite+aiosqlite:///data/docmind.db"
-        logger.info(
-            f"PostgreSQL server not reachable at {settings.POSTGRES_HOST}:{settings.POSTGRES_PORT}. "
-            f"Using local persistent SQLite database at '{fallback_url}'."
-        )
-        return create_async_engine(fallback_url, echo=settings.DB_ECHO, future=True)
-
     if is_postgres:
+        parsed = urlparse(db_url.replace("postgresql+psycopg://", "postgresql://"))
+        target_host = parsed.hostname or settings.POSTGRES_HOST
+        target_port = parsed.port or settings.POSTGRES_PORT
+        is_local = target_host in ("localhost", "127.0.0.1", "::1")
+
+        if is_local and not is_postgres_server_online(target_host, target_port):
+            os.makedirs("data", exist_ok=True)
+            fallback_url = "sqlite+aiosqlite:///data/docmind.db"
+            logger.info(
+                f"Local PostgreSQL not reachable at {target_host}:{target_port}. "
+                f"Using local persistent SQLite database at '{fallback_url}'."
+            )
+            return create_async_engine(fallback_url, echo=settings.DB_ECHO, future=True)
+
+        logger.info(f"Connecting SQLAlchemy async engine to PostgreSQL host '{target_host}'...")
         return create_async_engine(
             db_url,
             echo=settings.DB_ECHO,
@@ -69,9 +76,9 @@ async def check_database_connection() -> Dict[str, Any]:
             is_sqlite = "sqlite" in str(engine.url)
             return {
                 "status": "connected",
-                "database": "sqlite_local" if is_sqlite else settings.POSTGRES_DB,
+                "database": "sqlite_local" if is_sqlite else (engine.url.database or settings.POSTGRES_DB),
                 "engine": str(engine.url.drivername),
-                "host": "localhost",
+                "host": "localhost" if is_sqlite else (engine.url.host or settings.POSTGRES_HOST),
             }
     except Exception as exc:
         logger.error(f"Database connection check failed: {exc}", exc_info=True)

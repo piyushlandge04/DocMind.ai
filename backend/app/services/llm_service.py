@@ -169,8 +169,14 @@ STRICT GROUNDING RULES:
                     )
                 )
 
-        # If OPENAI_API_KEY is not configured, gracefully synthesize from structured calculations and vector context
-        if not self.api_key or not self.api_key.strip():
+        # If OPENAI_API_KEY is not configured or still a placeholder, gracefully synthesize from structured calculations and vector context
+        is_placeholder_key = (
+            not self.api_key
+            or not self.api_key.strip()
+            or self.api_key in ("your-api-key-here", "your-key-here")
+            or self.api_key.startswith("your-")
+        )
+        if is_placeholder_key:
             if "STRUCTURED DATA" in retrieved_context:
                 parts = retrieved_context.split("STRUCTURED DATA")
                 analysis_blocks = []
@@ -187,8 +193,9 @@ STRICT GROUNDING RULES:
                 )
             elif chunks:
                 import re
+                label_cleaner = re.compile(r"^[a-f0-9\-]{36}_")
                 top_chunks_text = "\n\n".join([
-                    f"> **{re.sub(r'^[a-f0-9\\-]{36}_', '', c.citation_label)}**:\n> {c.text}"
+                    f"> **{label_cleaner.sub('', c.citation_label)}**:\n> {c.text}"
                     for c in chunks[:3]
                 ])
                 answer_text = (
@@ -262,10 +269,18 @@ STRICT GROUNDING RULES:
         except Exception as exc:
             logger.error(f"OpenAI completion generation failed: {exc}", exc_info=True)
             error_str = str(exc)
-            if "insufficient_quota" in error_str or "429" in error_str or "quota" in error_str.lower():
+            if "400" in error_str or "API_KEY" in error_str or "invalid_api_key" in error_str:
+                notice_msg = "The LLM API key in `.env` (`OPENAI_API_KEY`) is missing or invalid. Set a valid Gemini or OpenAI API key in `.env` for natural conversational responses."
+            elif "insufficient_quota" in error_str or "429" in error_str or "quota" in error_str.lower():
+                notice_msg = "API account has reached its billing/credit quota limit. Displaying direct verified excerpts retrieved from your indexed documents."
+            else:
+                notice_msg = f"AI service temporarily unavailable ({error_str[:120]}). Displaying direct verified excerpts retrieved from your indexed documents."
+
+            if chunks or (chunks is not None):
                 import re
+                label_cleaner = re.compile(r"^[a-f0-9\-]{36}_")
                 top_chunks_text = "\n\n".join([
-                    f"> **{re.sub(r'^[a-f0-9\\-]{36}_', '', c.citation_label)}**:\n> {c.text}"
+                    f"> **{label_cleaner.sub('', c.citation_label)}**:\n> {c.text}"
                     for c in (chunks or [])[:3]
                 ])
                 return LLMGenerationResponse(
@@ -273,7 +288,7 @@ STRICT GROUNDING RULES:
                         f"### 📄 Relevant Document Excerpts\n\n"
                         f"{top_chunks_text}\n\n"
                         f"---\n"
-                        f"> ⚠️ **Notice**: OpenAI account has reached its billing/credit quota limit. Displaying direct verified excerpts retrieved from your indexed documents."
+                        f"> ⚠️ **Notice**: {notice_msg}"
                     ),
                     citations=citations,
                     model="qdrant-context-fallback",

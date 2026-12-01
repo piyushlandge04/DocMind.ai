@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, ShieldCheck } from 'lucide-react';
+import { CdnIcon } from './CdnIcon';
 import type { ChatSource } from '../types';
 import { getFileTypeBadge } from '../utils/formatters';
 
@@ -32,7 +32,7 @@ export const SourceDrawer: React.FC<SourceDrawerProps> = ({ source, onClose }) =
             onClick={onClose}
             className="p-1 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
           >
-            <X className="w-4 h-4" />
+            <CdnIcon icon="solar:close-circle-linear" className="w-4 h-4" />
           </button>
         </div>
 
@@ -42,7 +42,7 @@ export const SourceDrawer: React.FC<SourceDrawerProps> = ({ source, onClose }) =
           <div className="bg-slate-950/80 border border-slate-800/80 rounded-xl p-4 space-y-2">
             <div className="flex items-center justify-between text-xs">
               <span className="text-slate-400 flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-indigo-400" />
+                <CdnIcon icon="solar:shield-check-bold-duotone" className="w-4 h-4 text-indigo-400" />
                 Retrieval Relevance
               </span>
               <span className="font-bold text-indigo-400">{scorePercent}% Match</span>

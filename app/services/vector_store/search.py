@@ -40,34 +40,13 @@ class VectorSearcher:
     def __init__(self, client: Optional[AsyncQdrantClient] = None):
         self.client = client or get_async_qdrant_client()
 
-    async def search(
-        self,
-        query_vector: List[float],
-        limit: int = 10,
-        score_threshold: Optional[float] = None,
+    @staticmethod
+    def _build_filter(
         document_ids: Optional[List[str]] = None,
         file_types: Optional[List[str]] = None,
         user_id: Optional[str] = None,
-        collection_name: Optional[str] = None,
-    ) -> List[VectorSearchResult]:
-        """
-        Executes an Approximate Nearest Neighbor (ANN) search in Qdrant with optional filters.
-
-        Args:
-            query_vector: 1024-dimensional query vector.
-            limit: Top-K matches to retrieve.
-            score_threshold: Optional minimum cosine similarity cut-off.
-            document_ids: Optional filter to restrict search to specific documents.
-            file_types: Optional filter to restrict search to specific file formats.
-            user_id: Optional filter to restrict search to documents owned by authenticated user.
-            collection_name: Optional collection override.
-
-        Returns:
-            List[VectorSearchResult]: Ordered matches with scores and payload metadata.
-        """
-        target_collection = collection_name or settings.QDRANT_COLLECTION
-
-        # Build payload filters
+    ) -> Optional[Filter]:
+        """Builds Qdrant payload filter for tenant, document, and file-type scoping."""
         filter_conditions = []
         if user_id:
             filter_conditions.append(
@@ -94,10 +73,48 @@ class VectorSearcher:
                     FieldCondition(key="file_type", match=MatchAny(any=file_types))
                 )
 
-        qdrant_filter = Filter(must=filter_conditions) if filter_conditions else None
+        return Filter(must=filter_conditions) if filter_conditions else None
+
+    @staticmethod
+    def _to_search_result(point: Any, default_score: float = 1.0) -> VectorSearchResult:
+        """Converts a Qdrant ScoredPoint or Record into a VectorSearchResult."""
+        payload = point.payload or {}
+        score = float(point.score) if hasattr(point, "score") and point.score is not None else default_score
+        return VectorSearchResult(
+            chunk_id=str(payload.get("chunk_id") or point.id),
+            document_id=str(payload.get("document_id") or ""),
+            score=score,
+            text=str(payload.get("text") or ""),
+            filename=str(payload.get("filename") or ""),
+            file_type=str(payload.get("file_type") or ""),
+            page=payload.get("page"),
+            sheet=payload.get("sheet"),
+            row=payload.get("row"),
+            slide=payload.get("slide"),
+            metadata=payload,
+        )
+
+    async def search(
+        self,
+        query_vector: List[float],
+        limit: int = 10,
+        score_threshold: Optional[float] = None,
+        document_ids: Optional[List[str]] = None,
+        file_types: Optional[List[str]] = None,
+        user_id: Optional[str] = None,
+        collection_name: Optional[str] = None,
+    ) -> List[VectorSearchResult]:
+        """
+        Executes an Approximate Nearest Neighbor (ANN) search in Qdrant with optional filters.
+        """
+        target_collection = collection_name or settings.QDRANT_COLLECTION
+        qdrant_filter = self._build_filter(
+            document_ids=document_ids,
+            file_types=file_types,
+            user_id=user_id,
+        )
 
         try:
-            # Query vector points
             scored_points: List[ScoredPoint] = await self.client.query_points(
                 collection_name=target_collection,
                 query=query_vector,
@@ -106,30 +123,50 @@ class VectorSearcher:
                 query_filter=qdrant_filter,
                 with_payload=True,
             )
-            # Handle response points
             points = scored_points.points if hasattr(scored_points, "points") else scored_points
-
-            results: List[VectorSearchResult] = []
-            for point in points:
-                payload = point.payload or {}
-                results.append(
-                    VectorSearchResult(
-                        chunk_id=str(payload.get("chunk_id") or point.id),
-                        document_id=str(payload.get("document_id") or ""),
-                        score=float(point.score),
-                        text=str(payload.get("text") or ""),
-                        filename=str(payload.get("filename") or ""),
-                        file_type=str(payload.get("file_type") or ""),
-                        page=payload.get("page"),
-                        sheet=payload.get("sheet"),
-                        row=payload.get("row"),
-                        slide=payload.get("slide"),
-                        metadata=payload,
-                    )
-                )
-
-            return results
+            return [self._to_search_result(point) for point in points]
 
         except Exception as exc:
             logger.error(f"Vector search failed on '{target_collection}': {exc}", exc_info=True)
             raise AppException(f"Vector search failed: {str(exc)}")
+
+    async def scroll_chunks(
+        self,
+        limit: int = 24,
+        document_ids: Optional[List[str]] = None,
+        file_types: Optional[List[str]] = None,
+        user_id: Optional[str] = None,
+        collection_name: Optional[str] = None,
+    ) -> List[VectorSearchResult]:
+        """
+        Retrieves chunks directly in document order for full-document overviews and summaries.
+        """
+        target_collection = collection_name or settings.QDRANT_COLLECTION
+        qdrant_filter = self._build_filter(
+            document_ids=document_ids,
+            file_types=file_types,
+            user_id=user_id,
+        )
+
+        try:
+            records, _ = await self.client.scroll(
+                collection_name=target_collection,
+                scroll_filter=qdrant_filter,
+                limit=limit,
+                with_payload=True,
+                with_vectors=False,
+            )
+            results = [self._to_search_result(rec, default_score=1.0) for rec in records]
+            results.sort(
+                key=lambda r: (
+                    r.filename,
+                    r.page if r.page is not None else 0,
+                    r.slide if r.slide is not None else 0,
+                    r.row if r.row is not None else 0,
+                    int(r.metadata.get("chunk_index", 0)) if str(r.metadata.get("chunk_index", "")).isdigit() else 0,
+                )
+            )
+            return results
+        except Exception as exc:
+            logger.warning(f"Vector scroll failed on '{target_collection}': {exc}")
+            return []

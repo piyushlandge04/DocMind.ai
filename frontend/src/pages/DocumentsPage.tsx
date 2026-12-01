@@ -1,23 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import {
-  UploadCloud,
-  Search,
-  Trash2,
-  RefreshCw,
-  FileText,
-  CheckCircle2,
-  Clock,
-  AlertTriangle,
-  Database,
-  Filter,
-  FileSpreadsheet,
-  Presentation,
-  FileCode,
-  AlertCircle,
-  HardDrive,
-  Layers,
-  Sparkles,
-} from 'lucide-react';
+import { CdnIcon } from '../components/CdnIcon';
+import { renderFileIcon } from '../utils/fileIcon';
 import { documentService } from '../services/documentService';
 import type { DocumentItem } from '../types';
 import { formatBytes, formatDate, getFileTypeBadge } from '../utils/formatters';
@@ -102,33 +85,21 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({
   const completedDocsCount = documents.filter((d) => d.status === 'completed').length;
   const totalPages = documents.reduce((acc, doc) => acc + (doc.page_count || 0), 0);
 
-  const getFileIcon = (filename: string) => {
-    const ext = filename.split('.').pop()?.toLowerCase() || '';
-    if (['xlsx', 'xls', 'csv'].includes(ext)) {
-      return <FileSpreadsheet className="w-4 h-4 text-emerald-400" />;
-    }
-    if (ext === 'pptx') {
-      return <Presentation className="w-4 h-4 text-orange-400" />;
-    }
-    if (ext === 'json') {
-      return <FileCode className="w-4 h-4 text-amber-400" />;
-    }
-    return <FileText className="w-4 h-4 text-blue-400" />;
-  };
+  const getFileIcon = (filename: string) => renderFileIcon(filename, 'w-4 h-4');
 
   const getStatusBadge = (status: string, errorMsg?: string) => {
     switch (status.toLowerCase()) {
       case 'completed':
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
-            <CheckCircle2 className="w-3.5 h-3.5" />
+            <CdnIcon icon="solar:check-circle-bold" className="w-3.5 h-3.5" />
             Completed
           </span>
         );
       case 'processing':
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-500/10 border border-blue-500/20 text-blue-400">
-            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+            <CdnIcon icon="solar:refresh-circle-linear" className="w-3.5 h-3.5 animate-spin" />
             Processing
           </span>
         );
@@ -138,14 +109,14 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({
             title={errorMsg || 'Processing failed'}
             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/10 border border-rose-500/20 text-rose-400 cursor-help"
           >
-            <AlertTriangle className="w-3.5 h-3.5" />
+            <CdnIcon icon="solar:danger-triangle-bold" className="w-3.5 h-3.5" />
             Failed
           </span>
         );
       default:
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/10 border border-amber-500/20 text-amber-400">
-            <Clock className="w-3.5 h-3.5" />
+            <CdnIcon icon="solar:clock-circle-linear" className="w-3.5 h-3.5" />
             Uploaded
           </span>
         );
@@ -172,7 +143,7 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({
           onClick={onOpenUploadModal}
           className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-semibold py-2.5 px-5 rounded-xl shadow-lg shadow-blue-600/20 transition-all active:scale-[0.98]"
         >
-          <UploadCloud className="w-4 h-4" />
+          <CdnIcon icon="solar:cloud-upload-bold-duotone" className="w-4 h-4" />
           Upload Documents
         </button>
       </div>
@@ -182,7 +153,7 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({
         <div className="bg-slate-900/60 border border-slate-800/80 p-4 rounded-xl space-y-1">
           <div className="flex items-center justify-between text-slate-400 text-xs">
             <span>Total Documents</span>
-            <Database className="w-4 h-4 text-blue-400" />
+            <CdnIcon icon="solar:database-bold-duotone" className="w-4 h-4 text-blue-400" />
           </div>
           <p className="text-xl font-bold text-slate-100">{documents.length}</p>
           <span className="text-[10px] text-slate-500">{completedDocsCount} indexed in Qdrant</span>
@@ -191,7 +162,7 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({
         <div className="bg-slate-900/60 border border-slate-800/80 p-4 rounded-xl space-y-1">
           <div className="flex items-center justify-between text-slate-400 text-xs">
             <span>Storage Consumed</span>
-            <HardDrive className="w-4 h-4 text-indigo-400" />
+            <CdnIcon icon="solar:server-square-bold-duotone" className="w-4 h-4 text-indigo-400" />
           </div>
           <p className="text-xl font-bold text-slate-100">{formatBytes(totalSizeBytes)}</p>
           <span className="text-[10px] text-slate-500">Raw binaries in storage</span>
@@ -200,7 +171,7 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({
         <div className="bg-slate-900/60 border border-slate-800/80 p-4 rounded-xl space-y-1">
           <div className="flex items-center justify-between text-slate-400 text-xs">
             <span>Pages & Units</span>
-            <Layers className="w-4 h-4 text-emerald-400" />
+            <CdnIcon icon="solar:layers-bold-duotone" className="w-4 h-4 text-emerald-400" />
           </div>
           <p className="text-xl font-bold text-slate-100">{totalPages}</p>
           <span className="text-[10px] text-slate-500">Pages, sheets & slides</span>
@@ -209,7 +180,7 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({
         <div className="bg-slate-900/60 border border-slate-800/80 p-4 rounded-xl space-y-1">
           <div className="flex items-center justify-between text-slate-400 text-xs">
             <span>Vector Status</span>
-            <Sparkles className="w-4 h-4 text-amber-400" />
+            <CdnIcon icon="solar:stars-minimalistic-bold-duotone" className="w-4 h-4 text-amber-400" />
           </div>
           <p className="text-xl font-bold text-slate-100">1024-D</p>
           <span className="text-[10px] text-slate-500">BAAI/bge-m3 dense</span>
@@ -220,7 +191,7 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({
       {error && (
         <div className="bg-rose-500/10 border border-rose-500/20 text-rose-400 p-4 rounded-xl text-xs flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
+            <CdnIcon icon="solar:danger-circle-bold" className="w-4 h-4 flex-shrink-0" />
             <span>{error}</span>
           </div>
           <button
@@ -236,7 +207,7 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/40 border border-slate-800/80 p-4 rounded-2xl">
         {/* Search */}
         <div className="relative flex-1 max-w-sm">
-          <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <CdnIcon icon="solar:magnifier-linear" className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
@@ -250,7 +221,7 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({
         <div className="flex flex-wrap items-center gap-3">
           {/* File Type Filter */}
           <div className="flex items-center gap-1.5 text-xs text-slate-400">
-            <Filter className="w-3.5 h-3.5" />
+            <CdnIcon icon="solar:filter-linear" className="w-3.5 h-3.5" />
             <select
               value={selectedFileType}
               onChange={(e) => setSelectedFileType(e.target.value)}
@@ -291,7 +262,7 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({
             className="p-2 rounded-xl bg-slate-950/80 border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-slate-200 transition-colors"
             title="Refresh document list"
           >
-            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-blue-400' : ''}`} />
+            <CdnIcon icon="solar:refresh-circle-linear" className={`w-4 h-4 ${isLoading ? 'animate-spin text-blue-400' : ''}`} />
           </button>
         </div>
       </div>
@@ -318,7 +289,7 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({
           /* Empty State */
           <div className="text-center py-16 px-4 space-y-4">
             <div className="w-14 h-14 rounded-2xl bg-slate-800/60 border border-slate-700 flex items-center justify-center mx-auto text-slate-400 shadow-inner">
-              <Database className="w-7 h-7" />
+              <CdnIcon icon="solar:database-bold-duotone" className="w-7 h-7" />
             </div>
             <div className="space-y-1 max-w-md mx-auto">
               <h4 className="text-sm font-bold text-slate-200">No documents found</h4>
@@ -332,7 +303,7 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({
               onClick={onOpenUploadModal}
               className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold py-2 px-4 rounded-xl shadow-md transition-all active:scale-98"
             >
-              <UploadCloud className="w-4 h-4" />
+              <CdnIcon icon="solar:cloud-upload-bold-duotone" className="w-4 h-4" />
               Upload your first document
             </button>
           </div>
@@ -405,7 +376,7 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({
                           className="p-1.5 rounded-lg text-slate-400 hover:text-blue-400 hover:bg-slate-800 transition-colors disabled:opacity-40"
                           title="Re-process Embeddings"
                         >
-                          <RefreshCw className={`w-3.5 h-3.5 ${isReprocessing ? 'animate-spin text-blue-400' : ''}`} />
+                          <CdnIcon icon="solar:refresh-circle-linear" className={`w-3.5 h-3.5 ${isReprocessing ? 'animate-spin text-blue-400' : ''}`} />
                         </button>
                         <button
                           onClick={() => handleDelete(doc.id, doc.original_filename)}
@@ -413,7 +384,7 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({
                           className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition-colors disabled:opacity-40"
                           title="Delete Document"
                         >
-                          <Trash2 className={`w-3.5 h-3.5 ${isDeleting ? 'animate-spin text-rose-400' : ''}`} />
+                          <CdnIcon icon="solar:trash-bin-trash-linear" className={`w-3.5 h-3.5 ${isDeleting ? 'animate-spin text-rose-400' : ''}`} />
                         </button>
                       </td>
                     </tr>

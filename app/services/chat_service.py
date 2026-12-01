@@ -1,5 +1,6 @@
 import logging
-from typing import Dict, List, Optional
+import re
+from typing import Any, Dict, List, Optional
 import uuid
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -38,6 +39,32 @@ class ChatService(BaseService):
         self.retrieval_service = retrieval_service or RetrievalService()
         self.llm_service = llm_service or LLMService()
         self.structured_service = structured_service or StructuredDataService()
+
+    @staticmethod
+    def _build_retrieval_query(question: str, history: List[Dict[str, str]]) -> str:
+        """
+        Enriches short or pronoun-dependent follow-up questions with the prior user turn
+        so semantic vector retrieval preserves conversational context.
+        """
+        clean_q = question.strip()
+        if not history:
+            return clean_q
+
+        words = clean_q.lower().split()
+        pronouns = {"it", "its", "he", "him", "his", "she", "her", "they", "them", "their", "that", "this", "those", "these", "more", "else"}
+        is_followup = len(words) <= 7 or any(w.strip("?.!,:") in pronouns for w in words)
+        if not is_followup:
+            return clean_q
+
+        prior_user_msgs = [m["content"].strip() for m in history if m.get("role") == "user" and m.get("content")]
+        if not prior_user_msgs:
+            return clean_q
+
+        last_user_q = prior_user_msgs[-1]
+        if last_user_q.lower() == clean_q.lower():
+            return clean_q
+
+        return f"{last_user_q} {clean_q}"[:500]
 
     async def get_or_create_default_user(self, user_id: Optional[uuid.UUID] = None) -> User:
         """Finds user or creates default system user."""
@@ -153,6 +180,7 @@ class ChatService(BaseService):
             doc for doc in active_docs
             if (doc.file_type.value if hasattr(doc.file_type, "value") else str(doc.file_type)) in ("xlsx", "xls", "csv")
         ]
+        non_tabular_docs = [doc for doc in active_docs if doc not in tabular_docs]
 
         structured_context = ""
         structured_sources: List[ChatSourceItem] = []
@@ -193,14 +221,24 @@ class ChatService(BaseService):
                                 score=1.0,
                             )
                         )
-            else:
-                retrieval_res = await self.retrieval_service.retrieve(
-                    query=request.question,
-                    top_k=request.top_k or 4,
-                    document_ids=request.document_ids,
-                    user_id=user.id,
-                )
-                structured_context += retrieval_res.context_text
+
+            if non_tabular_docs:
+                non_tab_ids = [d.id for d in non_tabular_docs] if tabular_docs else request.document_ids
+                if hasattr(self.retrieval_service, "retrieve_overview"):
+                    retrieval_res = await self.retrieval_service.retrieve_overview(
+                        query=request.question,
+                        limit=max(request.top_k or 0, 16),
+                        document_ids=non_tab_ids,
+                        user_id=user.id,
+                    )
+                else:
+                    retrieval_res = await self.retrieval_service.retrieve(
+                        query=request.question,
+                        top_k=max(request.top_k or 0, 8),
+                        document_ids=non_tab_ids,
+                        user_id=user.id,
+                    )
+                structured_context += "\n" + retrieval_res.context_text if structured_context else retrieval_res.context_text
                 retrieval_chunks = retrieval_res.chunks
 
             llm_response = await self.llm_service.generate_answer(
@@ -234,17 +272,36 @@ class ChatService(BaseService):
                         )
                     )
 
+            # Hybrid augmentation: also check non-tabular documents or fall back if structured yielded nothing
+            if non_tabular_docs or not structured_context.strip():
+                target_doc_ids = [d.id for d in non_tabular_docs] if (structured_context.strip() and non_tabular_docs) else request.document_ids
+                retrieval_query = self._build_retrieval_query(request.question, history)
+                retrieval_res = await self.retrieval_service.retrieve(
+                    query=retrieval_query,
+                    top_k=request.top_k,
+                    document_ids=target_doc_ids,
+                    user_id=user.id,
+                )
+                retrieval_chunks = retrieval_res.chunks
+                if retrieval_res.chunks:
+                    structured_context += (
+                        f"\n=== DOCUMENT CONTEXT ===\n{retrieval_res.context_text}"
+                        if structured_context.strip()
+                        else retrieval_res.context_text
+                    )
+
             llm_response = await self.llm_service.generate_answer(
                 question=request.question,
                 retrieved_context=structured_context,
-                chunks=[],
+                chunks=retrieval_chunks,
                 conversation_history=history,
             )
 
         # Branch D: Standard Semantic Document RAG (PDF, DOCX, TXT, or fallback)
         else:
+            retrieval_query = self._build_retrieval_query(request.question, history)
             retrieval_res = await self.retrieval_service.retrieve(
-                query=request.question,
+                query=retrieval_query,
                 top_k=request.top_k,
                 document_ids=request.document_ids,
                 user_id=user.id,

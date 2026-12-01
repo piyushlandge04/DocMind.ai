@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { Copy, Check } from 'lucide-react';
+import { CdnIcon } from './CdnIcon';
 
 interface MarkdownRendererProps {
   content: string;
@@ -106,7 +106,7 @@ const CodeBlock: React.FC<CodeBlockProps> = ({ language, code }) => {
           onClick={handleCopy}
           className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200 bg-slate-800/80 hover:bg-slate-800 px-2 py-0.5 rounded-md transition-colors"
         >
-          {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+          {copied ? <CdnIcon icon="solar:check-read-linear" className="w-3 h-3 text-emerald-400" /> : <CdnIcon icon="solar:copy-linear" className="w-3 h-3" />}
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>

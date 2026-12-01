@@ -61,6 +61,23 @@ class VectorStoreService:
             collection_name=collection_name,
         )
 
+    async def scroll_chunks(
+        self,
+        limit: int = 24,
+        document_ids: Optional[List[str]] = None,
+        file_types: Optional[List[str]] = None,
+        user_id: Optional[str] = None,
+        collection_name: Optional[str] = None,
+    ) -> List[VectorSearchResult]:
+        """Retrieves chunks in document order for comprehensive document overviews."""
+        return await self.searcher.scroll_chunks(
+            limit=limit,
+            document_ids=document_ids,
+            file_types=file_types,
+            user_id=user_id,
+            collection_name=collection_name,
+        )
+
     async def delete_document_vectors(
         self,
         document_id: str,

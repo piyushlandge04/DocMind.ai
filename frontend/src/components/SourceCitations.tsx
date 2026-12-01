@@ -1,12 +1,6 @@
 import React from 'react';
-import {
-  FileText,
-  FileSpreadsheet,
-  Presentation,
-  FileCode,
-  Sparkles,
-  ChevronRight,
-} from 'lucide-react';
+import { CdnIcon } from './CdnIcon';
+import { renderFileIcon } from '../utils/fileIcon';
 import type { ChatSource } from '../types';
 
 interface SourceCitationsProps {
@@ -26,26 +20,13 @@ export const SourceCitations: React.FC<SourceCitationsProps> = ({
     return name.replace(/^[a-f0-9-]{36}_/, '');
   };
 
-  const getFileIcon = (filename: string) => {
-    const cleanName = getCleanFilename(filename);
-    const ext = cleanName.split('.').pop()?.toLowerCase() || '';
-    if (['xlsx', 'xls', 'csv'].includes(ext)) {
-      return <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />;
-    }
-    if (ext === 'pptx') {
-      return <Presentation className="w-3.5 h-3.5 text-orange-400 flex-shrink-0" />;
-    }
-    if (ext === 'json') {
-      return <FileCode className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />;
-    }
-    return <FileText className="w-3.5 h-3.5 text-blue-400 flex-shrink-0" />;
-  };
+  const getFileIcon = (filename: string) => renderFileIcon(filename, 'w-3.5 h-3.5 flex-shrink-0');
 
   return (
     <div className="pt-3 mt-3 border-t border-slate-800/60 space-y-2">
       {/* Subtle Header */}
       <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
-        <Sparkles className="w-3 h-3 text-indigo-400" />
+        <CdnIcon icon="solar:stars-minimalistic-bold-duotone" className="w-3.5 h-3.5 text-indigo-400" />
         <span>Sources ({sources.length})</span>
       </div>
 
@@ -97,7 +78,7 @@ export const SourceCitations: React.FC<SourceCitationsProps> = ({
                 {scorePercent}%
               </span>
 
-              <ChevronRight className="w-3 h-3 text-slate-600 group-hover:text-blue-400 group-hover:translate-x-0.5 transition-transform" />
+              <CdnIcon icon="solar:alt-arrow-right-linear" className="w-3 h-3 text-slate-600 group-hover:text-blue-400 group-hover:translate-x-0.5 transition-transform" />
             </button>
           );
         })}

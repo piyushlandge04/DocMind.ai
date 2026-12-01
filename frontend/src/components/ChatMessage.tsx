@@ -1,12 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Bot,
-  User,
-  Copy,
-  Check,
-  AlertTriangle,
-  RotateCcw,
-} from 'lucide-react';
+import { CdnIcon } from './CdnIcon';
+
+const BOT_ICON_URL = 'https://api.iconify.design/fluent-color/bot-sparkle-24.svg';
 import type { ChatMessage as ChatMessageType, ChatSource } from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
@@ -89,11 +84,11 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
         <div className="flex-shrink-0 pt-1">
           {isError ? (
             <div className="w-8 h-8 rounded-xl bg-rose-600/20 border border-rose-500/40 flex items-center justify-center text-rose-400 shadow-xs">
-              <AlertTriangle className="w-4 h-4" />
+              <CdnIcon icon="solar:danger-triangle-bold" className="w-4 h-4" />
             </div>
           ) : (
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 border border-blue-400/30 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
-              <Bot className="w-4 h-4" />
+            <div className="w-8 h-8 rounded-xl bg-slate-900/90 border border-slate-700/80 flex items-center justify-center shadow-md shadow-blue-500/10">
+              <img src={BOT_ICON_URL} alt="DocMind.AI" className="w-5 h-5 object-contain" />
             </div>
           )}
         </div>
@@ -133,7 +128,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
                 className="p-1 rounded-lg text-slate-500 hover:text-slate-200 hover:bg-slate-800 transition-colors cursor-pointer"
                 title="Copy response"
               >
-                {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? <CdnIcon icon="solar:check-read-linear" className="w-3.5 h-3.5 text-emerald-400" /> : <CdnIcon icon="solar:copy-linear" className="w-3.5 h-3.5" />}
               </button>
             )}
             {isError && onRetry && (
@@ -144,7 +139,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
                 }}
                 className="flex items-center gap-1 text-[11px] font-semibold text-rose-400 hover:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 px-2 py-0.5 rounded-md transition-colors cursor-pointer"
               >
-                <RotateCcw className="w-3 h-3" />
+                <CdnIcon icon="solar:restart-bold" className="w-3 h-3" />
                 Retry
               </button>
             )}
@@ -170,7 +165,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
       {isUser && (
         <div className="flex-shrink-0 pt-1">
           <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-slate-700 to-slate-800 border border-slate-600/40 flex items-center justify-center text-slate-200 shadow-xs">
-            <User className="w-4 h-4" />
+            <CdnIcon icon="solar:user-bold-duotone" className="w-4 h-4" />
           </div>
         </div>
       )}

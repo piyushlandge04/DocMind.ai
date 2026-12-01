@@ -1,8 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
-import {
-  Bot,
-  MessageSquarePlus,
-} from 'lucide-react';
+import { CdnIcon } from '../components/CdnIcon';
+
+const BOT_ICON_URL = 'https://api.iconify.design/fluent-color/bot-sparkle-24.svg';
 import { ChatInput } from '../components/ChatInput';
 import { ChatMessage } from '../components/ChatMessage';
 import { SourceDrawer } from '../components/SourceDrawer';
@@ -55,7 +54,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
             onClick={onNewChat}
             className="flex items-center gap-1 text-slate-400 hover:text-slate-200 hover:bg-slate-800 px-2.5 py-1 rounded-lg transition-colors font-medium cursor-pointer"
           >
-            <MessageSquarePlus className="w-3.5 h-3.5" />
+            <CdnIcon icon="solar:chat-round-plus-bold" className="w-3.5 h-3.5" />
             New Chat
           </button>
         )}
@@ -66,8 +65,8 @@ export const ChatPage: React.FC<ChatPageProps> = ({
         {messages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center p-6 text-center max-w-xl mx-auto space-y-4 animate-fadeIn">
             {/* Hero Icon */}
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 border border-blue-400/30 flex items-center justify-center shadow-xl shadow-blue-500/20">
-              <Bot className="w-7 h-7 text-white" />
+            <div className="w-14 h-14 rounded-2xl bg-slate-900/90 border border-slate-700/80 flex items-center justify-center shadow-xl shadow-blue-500/15">
+              <img src={BOT_ICON_URL} alt="DocMind.AI" className="w-9 h-9 object-contain" />
             </div>
 
             <div className="space-y-1.5">
@@ -97,8 +96,8 @@ export const ChatPage: React.FC<ChatPageProps> = ({
             {/* Typing Loader Indicator */}
             {isLoading && (
               <div className="flex gap-3.5 justify-start w-full animate-fadeIn">
-                <div className="w-8 h-8 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shadow-xs">
-                  <Bot className="w-4 h-4 animate-pulse" />
+                <div className="w-8 h-8 rounded-xl bg-slate-900/90 border border-slate-700/80 flex items-center justify-center shadow-xs">
+                  <img src={BOT_ICON_URL} alt="DocMind.AI" className="w-5 h-5 object-contain animate-pulse" />
                 </div>
                 <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl rounded-tl-xs p-4 flex items-center gap-3 text-xs text-slate-400">
                   <span>Searching Qdrant & synthesizing answer</span>

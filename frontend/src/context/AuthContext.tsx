@@ -16,10 +16,18 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const DEFAULT_USER: AuthUser = {
+  id: 'workspace-user',
+  email: 'workspace@docmind.ai',
+  full_name: 'Workspace User',
+  is_active: true,
+  created_at: new Date().toISOString(),
+};
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<AuthUser | null>(() => authService.getStoredUser());
+  const [user, setUser] = useState<AuthUser | null>(() => authService.getStoredUser() || DEFAULT_USER);
   const [token, setToken] = useState<string | null>(() => authService.getStoredToken());
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
 
   useEffect(() => {
@@ -62,7 +70,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setToken(null);
   };
 
-  const openAuthModal = () => setIsAuthModalOpen(true);
+  const openAuthModal = () => setIsAuthModalOpen(false);
   const closeAuthModal = () => setIsAuthModalOpen(false);
 
   return (

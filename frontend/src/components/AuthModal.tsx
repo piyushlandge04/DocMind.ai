@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Lock, Mail, User as UserIcon, LogIn, UserPlus, AlertCircle, ShieldCheck } from 'lucide-react';
+import { CdnIcon } from './CdnIcon';
 import { useAuth } from '../context/AuthContext';
 
 export const AuthModal: React.FC = () => {
@@ -53,13 +53,13 @@ export const AuthModal: React.FC = () => {
           onClick={closeAuthModal}
           className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors"
         >
-          <X className="w-5 h-5" />
+          <CdnIcon icon="solar:close-circle-linear" className="w-5 h-5" />
         </button>
 
         {/* Header */}
         <div className="text-center mb-6">
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-blue-600/10 border border-blue-500/20 text-blue-400 mb-3 shadow-inner">
-            <ShieldCheck className="w-6 h-6" />
+            <CdnIcon icon="solar:shield-check-bold-duotone" className="w-6 h-6" />
           </div>
           <h2 className="text-xl font-bold text-white tracking-tight">
             {isRegisterMode ? 'Create RAG Account' : 'Welcome Back'}
@@ -74,7 +74,7 @@ export const AuthModal: React.FC = () => {
         {/* Error Notification */}
         {error && (
           <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
+            <CdnIcon icon="solar:danger-circle-bold" className="w-4 h-4 flex-shrink-0" />
             <span>{error}</span>
           </div>
         )}
@@ -87,7 +87,7 @@ export const AuthModal: React.FC = () => {
                 Full Name
               </label>
               <div className="relative">
-                <UserIcon className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <CdnIcon icon="solar:user-bold-duotone" className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={fullName}
@@ -104,7 +104,7 @@ export const AuthModal: React.FC = () => {
               Email Address
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <CdnIcon icon="solar:letter-linear" className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="email"
                 required
@@ -121,7 +121,7 @@ export const AuthModal: React.FC = () => {
               Password
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <CdnIcon icon="solar:lock-password-linear" className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="password"
                 required
@@ -142,12 +142,12 @@ export const AuthModal: React.FC = () => {
               <span>Authenticating...</span>
             ) : isRegisterMode ? (
               <>
-                <UserPlus className="w-4 h-4" />
+                <CdnIcon icon="solar:user-plus-linear" className="w-4 h-4" />
                 <span>Create Account</span>
               </>
             ) : (
               <>
-                <LogIn className="w-4 h-4" />
+                <CdnIcon icon="solar:login-2-linear" className="w-4 h-4" />
                 <span>Sign In</span>
               </>
             )}

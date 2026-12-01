@@ -67,6 +67,12 @@ class Settings(BaseSettings):
     DATABASE_URL: str = Field(
         default="postgresql+psycopg://postgres:postgres_password@localhost:5432/rag_chatbot_db"
     )
+    DATABASE_URL_UNPOOLED: Optional[str] = None
+
+    # Neon Branch Metadata
+    NEON_BRANCH: Optional[str] = None
+    NEON_BRANCH_ID: Optional[str] = None
+    NEON_FUNCTION_HOST_SUFFIX: Optional[str] = None
 
     # Connection Pooling Configuration
     DB_POOL_SIZE: int = 10
@@ -76,16 +82,34 @@ class Settings(BaseSettings):
     DB_POOL_PRE_PING: bool = True
     DB_ECHO: bool = False
 
+    @staticmethod
+    def _normalize_psycopg_url(url: str) -> str:
+        """Ensures PostgreSQL URLs use the psycopg3 driver required by SQLAlchemy async/sync."""
+        if url.startswith("postgres://"):
+            return "postgresql+psycopg://" + url[len("postgres://"):]
+        if url.startswith("postgresql://"):
+            return "postgresql+psycopg://" + url[len("postgresql://"):]
+        if url.startswith("postgresql+asyncpg://"):
+            return "postgresql+psycopg://" + url[len("postgresql+asyncpg://"):]
+        return url
+
+    @property
+    def async_database_url(self) -> str:
+        """Returns pooled async psycopg URL for application runtime."""
+        return self._normalize_psycopg_url(self.DATABASE_URL)
+
+    @property
+    def migration_database_url(self) -> str:
+        """Returns direct (unpooled) psycopg URL for Alembic schema migrations."""
+        return self._normalize_psycopg_url(self.DATABASE_URL_UNPOOLED or self.DATABASE_URL)
+
     @property
     def sync_database_url(self) -> str:
         """Returns standard synchronous psycopg URL for Alembic or sync scripts."""
-        if "postgresql+psycopg://" in self.DATABASE_URL:
-            return self.DATABASE_URL.replace("postgresql+psycopg://", "postgresql+psycopg://")
-        elif "postgresql+asyncpg://" in self.DATABASE_URL:
-            return self.DATABASE_URL.replace("postgresql+asyncpg://", "postgresql+psycopg://")
-        return self.DATABASE_URL
+        return self.migration_database_url
 
     # Qdrant Vector Database
+    QDRANT_URL: str = ""
     QDRANT_HOST: str = "localhost"
     QDRANT_PORT: int = 6333
     QDRANT_API_KEY: str = ""
@@ -99,13 +123,13 @@ class Settings(BaseSettings):
     EMBEDDING_BATCH_SIZE: int = 32
     EMBEDDING_DIMENSION: int = 1024
     EMBEDDING_NORMALIZE: bool = True
-    DEFAULT_TOP_K: int = 5
-    DEFAULT_SIMILARITY_THRESHOLD: float = 0.40
+    DEFAULT_TOP_K: int = 8
+    DEFAULT_SIMILARITY_THRESHOLD: float = 0.32
 
     # LLM Generation Configuration
     LLM_MODEL: str = "gpt-4o"
     LLM_TEMPERATURE: float = 0.1
-    LLM_MAX_TOKENS: int = 1500
+    LLM_MAX_TOKENS: int = 4096
 
     # Security
     SECRET_KEY: str = "your-super-secret-jwt-key-change-in-production-min-32-chars"

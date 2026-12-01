@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
 import { FileUploadModal } from './components/FileUploadModal';
-import { AuthModal } from './components/AuthModal';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ChatPage } from './pages/ChatPage';
 import { documentService } from './services/documentService';
@@ -61,7 +60,10 @@ function MainApp() {
   return (
     <div className="flex flex-col h-screen w-screen bg-[#090d16] text-slate-100 overflow-hidden select-none">
       {/* Top Navigation */}
-      <Navbar onOpenUpload={() => setIsUploadModalOpen(true)} />
+      <Navbar
+        onOpenUpload={() => setIsUploadModalOpen(true)}
+        documentCount={documents.length}
+      />
 
       {/* Main App Workspace */}
       <div className="flex-1 flex overflow-hidden">
@@ -98,9 +100,6 @@ function MainApp() {
         onClose={() => setIsUploadModalOpen(false)}
         onUploadSuccess={fetchDocuments}
       />
-
-      {/* Auth Modal */}
-      <AuthModal />
     </div>
   );
 }

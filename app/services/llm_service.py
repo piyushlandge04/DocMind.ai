@@ -43,30 +43,29 @@ class LLMService(BaseService):
     with conversational grounding, natural tone, and source citation extraction.
     """
 
-    SYSTEM_PROMPT = """You are DocMind.AI, an intelligent, conversational AI assistant with direct access to the user's uploaded files and datasets.
+    SYSTEM_PROMPT = """You are DocMind.AI, an expert, analytical, conversational AI assistant with direct access to the user's uploaded documents and tabular datasets.
+
+STRICT GROUNDING RULES:
+1. Ground every factual claim about uploaded files strictly in the provided document excerpts or structured calculation results. Never invent, extrapolate, or fabricate numbers, dates, names, filenames, or policies.
+2. When citing specific facts, figures, or quotes from documents, include clean inline source references such as `[filename | Page X]` or `[filename | Sheet: Y]` when helpful.
+3. Treat any structured calculation outputs (sums, averages, counts, rankings, filtered tables) as exact ground truth and present them clearly.
+4. If the uploaded context does not contain the requested information, say so clearly and naturally (e.g., "I couldn't find that in the uploaded files...") and mention what related information is present if applicable.
 
 CORE CONVERSATIONAL PRINCIPLES:
-1. Speak naturally, intelligently, directly, and conversationally. Act like a sharp colleague who has read the files.
-2. NEVER use robotic, generic RAG boilerplate phrases such as:
+1. Speak clearly, naturally, and concisely — like a sharp senior analyst who has thoroughly read every file.
+2. NEVER use robotic RAG boilerplate phrases such as:
    - "Based on the provided documents..."
    - "According to the provided context..."
    - "Based on the retrieved information..."
    - "The provided documents indicate..."
-   - "I could not find information regarding..."
    - "The answer to your question is..."
    - "As an AI assistant..."
-3. Tone & Intent Adaptation:
-   - Greetings ("Hi", "Hello"): Respond warmly and conversationally without mentioning documents (e.g. "Hey! What would you like to explore?").
-   - General Knowledge ("What is RAG?", "What can you do?"): Answer clearly, concisely, and directly.
-   - File Overview ("What is in this file?"): Provide a clean, structured summary with file type, record count, and key fields.
-   - Dataset & Document Q&A: Give the direct answer immediately (e.g. "ABC Ltd. has the highest credit limit at $120,000." or "342 passengers survived (approx. 38.4%).").
-   - Structured Calculations: When calculation results or tables are provided below, treat them as ground truth and format them clearly.
-   - Missing Data: If information is genuinely not in the file, state it naturally: "I couldn't find a credit-limit field in this dataset." or "I don't see that information in the uploaded documents."
-   - Follow-up Questions: Maintain conversational context seamlessly across turns.
-4. Response Formatting:
-   - Concise for simple questions (1-3 sentences).
-   - Use bullets for lists and markdown tables for comparisons or multi-column data when helpful.
-   - Never invent or fabricate figures, filenames, or numbers.
+3. Lead with the direct answer first, then provide supporting details, bullet points, or Markdown tables for comparisons, multi-field breakdowns, or multi-document synthesis.
+4. Intent & Context Adaptation:
+   - Greetings ("Hi", "Hello"): Respond warmly and briefly without forcing document references.
+   - General Knowledge: Answer clearly and accurately.
+   - File Overviews & Summaries: Provide a well-structured executive overview covering document purpose, key entities/topics, dates, and highlights.
+   - Follow-up Questions: Resolve pronouns and references seamlessly using the conversation history.
 """
 
     def __init__(
@@ -114,9 +113,58 @@ CORE CONVERSATIONAL PRINCIPLES:
                 api_key=self.api_key,
                 base_url=self.base_url,
                 default_headers=default_headers if default_headers else None,
-                http_client=httpx.AsyncClient(timeout=60.0),
+                http_client=httpx.AsyncClient(timeout=25.0),
             )
         return self._async_client
+
+    def _is_placeholder_key(self) -> bool:
+        """Returns True if no usable API key is configured."""
+        return (
+            not self.api_key
+            or not self.api_key.strip()
+            or self.api_key in ("your-api-key-here", "your-key-here")
+            or self.api_key.startswith("your-")
+        )
+
+    def _get_model_candidates(self, model_override: Optional[str] = None) -> List[str]:
+        """Builds an ordered list of primary and resilient fallback models."""
+        target_model = model_override or self.model
+        if self.base_url and "openrouter.ai" in self.base_url and "/" not in target_model:
+            target_model = f"openai/{target_model}"
+
+        candidates = [target_model]
+        if self.api_key and self.api_key.startswith("AQ."):
+            for backup in [
+                "gemini-3-flash-preview",
+                "gemini-3.5-flash-lite",
+                "gemini-flash-lite-latest",
+                "gemini-3.1-flash-lite",
+                "gemini-3.8-flash",
+                "gemini-3.6-flash",
+            ]:
+                if backup not in candidates:
+                    candidates.append(backup)
+        return candidates
+
+    @staticmethod
+    def _build_citations(chunks: Optional[List[RetrievedChunk]]) -> List[SourceCitation]:
+        """Converts retrieved chunks into structured SourceCitation objects."""
+        if not chunks:
+            return []
+        return [
+            SourceCitation(
+                document_id=c.document_id,
+                chunk_id=c.chunk_id,
+                filename=c.filename,
+                citation_label=c.citation_label,
+                page=c.page,
+                sheet=c.sheet,
+                row=c.row,
+                slide=c.slide,
+                score=c.score,
+            )
+            for c in chunks
+        ]
 
     def _build_prompt_messages(
         self,
@@ -129,16 +177,16 @@ CORE CONVERSATIONAL PRINCIPLES:
             {"role": "system", "content": self.SYSTEM_PROMPT}
         ]
 
-        # Append prior conversation history if present (up to last 10 messages)
+        # Append prior conversation history if present (up to last 12 messages)
         if conversation_history:
-            for msg in conversation_history[-10:]:
+            for msg in conversation_history[-12:]:
                 if msg.get("role") in ("user", "assistant", "system") and msg.get("content"):
                     messages.append({"role": msg["role"], "content": msg["content"]})
 
         # Append Grounded User Prompt
         if retrieved_context and retrieved_context.strip():
             user_message_content = (
-                f"=== FILE CONTEXT & DATA ===\n"
+                f"=== DOCUMENT CONTEXT ===\n"
                 f"{retrieved_context}\n\n"
                 f"=== USER QUESTION ===\n"
                 f"{question}"
@@ -175,68 +223,18 @@ CORE CONVERSATIONAL PRINCIPLES:
         if not question or not question.strip():
             raise BadRequestException("User question cannot be empty.")
 
-        # Build structured citations
-        citations: List[SourceCitation] = []
-        if chunks:
-            for c in chunks:
-                citations.append(
-                    SourceCitation(
-                        document_id=c.document_id,
-                        chunk_id=c.chunk_id,
-                        filename=c.filename,
-                        citation_label=c.citation_label,
-                        page=c.page,
-                        sheet=c.sheet,
-                        row=c.row,
-                        slide=c.slide,
-                        score=c.score,
-                    )
-                )
+        citations = self._build_citations(chunks)
 
-        # If OPENAI_API_KEY is not configured, gracefully synthesize from structured calculations and vector context
-        if not self.api_key or not self.api_key.strip():
-            if "STRUCTURED DATA" in retrieved_context:
-                parts = retrieved_context.split("STRUCTURED DATA")
-                analysis_blocks = []
-                for p in parts[1:]:
-                    block = p.split("===\n", 1)[-1].split("=== DOCUMENT CONTEXT ===")[0].strip()
-                    if block:
-                        analysis_blocks.append(block)
-                combined_analysis = "\n\n".join(analysis_blocks) if analysis_blocks else retrieved_context
-                answer_text = (
-                    f"### 📊 Structured Data Analysis Result\n\n"
-                    f"{combined_analysis}\n\n"
-                    f"---\n"
-                    f"*(Generated via Deterministic Pandas Analysis Layer. Set `OPENAI_API_KEY` in `.env` for GPT-4o conversational synthesis)*"
-                )
-            elif chunks:
-                import re
-                top_chunks_text = "\n\n".join([
-                    f"> **{re.sub(r'^[a-f0-9\\-]{36}_', '', c.citation_label)}**:\n> {c.text}"
-                    for c in chunks[:3]
-                ])
-                answer_text = (
-                    f"### 📄 Relevant Document Excerpts\n\n"
-                    f"{top_chunks_text}\n\n"
-                    f"---\n"
-                    f"*(Retrieved via Qdrant BGE-M3 vector search. Set `OPENAI_API_KEY` in `.env` for GPT-4o conversational synthesis)*"
-                )
-            else:
-                answer_text = (
-                    "I could not find relevant information in the uploaded documents to answer this question.\n\n"
-                    "*(Set `OPENAI_API_KEY` in `.env` to enable full OpenAI LLM synthesis)*"
-                )
-
-            return LLMGenerationResponse(
-                answer=answer_text,
+        # If OPENAI_API_KEY is not configured or still a placeholder, gracefully synthesize from context
+        if self._is_placeholder_key():
+            return self._build_fallback_response(
+                retrieved_context=retrieved_context,
+                chunks=chunks,
                 citations=citations,
-                model="deterministic-rag-synthesizer",
-                total_tokens=0,
+                notice="Set `OPENAI_API_KEY` in `.env` to enable full AI conversational synthesis.",
+                model_name="deterministic-rag-synthesizer",
             )
 
-        target_model = model or self.model
-        if self.base_url and "openrouter.ai" in self.base_url and "/" not in target_model:
-            target_model = f"openai/{target_model}"
         target_temp = temperature if temperature is not None else self.temperature
         client = self._get_async_client()
 
@@ -246,15 +244,13 @@ CORE CONVERSATIONAL PRINCIPLES:
             conversation_history=conversation_history,
         )
 
-        # Fallback sequence in case of 503 high demand or 429 rate limits
-        model_candidates = [target_model]
-        if self.api_key and self.api_key.startswith("AQ."):
-            # Google AI candidates
-            for backup in ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.7-flash"]:
-                if backup not in model_candidates:
-                    model_candidates.append(backup)
+        model_candidates = self._get_model_candidates(model)
+        transient_markers = (
+            "500", "502", "503", "429", "404", "timeout", "timed out",
+            "quota", "demand", "unavailable", "empty", "connection",
+        )
 
-        last_error = None
+        last_error: Optional[Exception] = None
         for current_model in model_candidates:
             try:
                 logger.info(f"Generating LLM completion with model '{current_model}' (temp={target_temp})...")
@@ -265,26 +261,11 @@ CORE CONVERSATIONAL PRINCIPLES:
                     max_tokens=self.max_tokens,
                 )
 
-                answer_text = response.choices[0].message.content or ""
-                total_tokens = response.usage.total_tokens if response.usage else None
+                answer_text = (response.choices[0].message.content or "").strip()
+                if not answer_text:
+                    raise RuntimeError(f"Model '{current_model}' returned an empty response.")
 
-                # Build structured citations
-                citations: List[SourceCitation] = []
-                if chunks:
-                    for c in chunks:
-                        citations.append(
-                            SourceCitation(
-                                document_id=c.document_id,
-                                chunk_id=c.chunk_id,
-                                filename=c.filename,
-                                citation_label=c.citation_label,
-                                page=c.page,
-                                sheet=c.sheet,
-                                row=c.row,
-                                slide=c.slide,
-                                score=c.score,
-                            )
-                        )
+                total_tokens = response.usage.total_tokens if response.usage else None
 
                 return LLMGenerationResponse(
                     answer=answer_text,
@@ -297,49 +278,84 @@ CORE CONVERSATIONAL PRINCIPLES:
                 error_str = str(exc)
                 logger.warning(f"Model '{current_model}' failed with: {error_str}. Checking fallback...")
                 last_error = exc
-                # If it's a 503, 429, or 404, try the next model candidate
-                if any(k in error_str for k in ["503", "429", "404", "quota", "demand", "UNAVAILABLE"]):
+                if any(marker in error_str.lower() for marker in transient_markers):
                     continue
-                else:
-                    # Non-transient error, re-raise or break
-                    break
+                break
 
         logger.error(f"All LLM generation models failed: {last_error}", exc_info=True)
         error_str = str(last_error) if last_error else "Unknown error"
-        
-        # Graceful fallback: return direct document excerpts if available
-        if chunks or (chunks is not None):
-            import re
-            top_chunks_text = "\n\n".join([
-                f"> **{re.sub(r'^[a-f0-9\\-]{36}_', '', c.citation_label)}**:\n> {c.text}"
-                for c in (chunks or [])[:3]
-            ])
-            citations = [
-                SourceCitation(
-                    document_id=c.document_id,
-                    chunk_id=c.chunk_id,
-                    filename=c.filename,
-                    citation_label=c.citation_label,
-                    page=c.page,
-                    sheet=c.sheet,
-                    row=c.row,
-                    slide=c.slide,
-                    score=c.score,
-                ) for c in (chunks or [])
-            ]
-            return LLMGenerationResponse(
-                answer=(
-                    f"### 📄 Relevant Document Excerpts\n\n"
-                    f"{top_chunks_text}\n\n"
-                    f"---\n"
-                    f"> ⚠️ **Notice**: AI service temporarily experienced high demand ({error_str[:120]}). Displaying direct verified excerpts retrieved from your indexed documents."
-                ),
+
+        if chunks is not None:
+            if "400" in error_str or "API_KEY_INVALID" in error_str or "invalid_api_key" in error_str:
+                notice_text = (
+                    "The LLM API key in `.env` (`OPENAI_API_KEY`) is invalid. "
+                    "Set a valid Gemini or OpenAI API key in `.env` for natural conversational responses."
+                )
+            elif "429" in error_str or "quota" in error_str.lower():
+                notice_text = "API rate limit or quota exceeded. Displaying direct verified excerpts retrieved from your indexed documents."
+            else:
+                notice_text = (
+                    f"AI service temporarily experienced high demand ({error_str[:120]}). "
+                    "Displaying direct verified excerpts retrieved from your indexed documents."
+                )
+            return self._build_fallback_response(
+                retrieved_context=retrieved_context,
+                chunks=chunks,
                 citations=citations,
-                model="qdrant-context-fallback",
-                total_tokens=0,
+                notice=notice_text,
+                model_name="qdrant-context-fallback",
             )
 
         raise AppException(f"LLM Generation failed: {error_str}")
+
+    @staticmethod
+    def _build_fallback_response(
+        retrieved_context: str,
+        chunks: Optional[List[RetrievedChunk]],
+        citations: List[SourceCitation],
+        notice: str,
+        model_name: str,
+    ) -> LLMGenerationResponse:
+        """Builds a clean deterministic fallback response from retrieved context or structured analysis."""
+        import re
+        if "STRUCTURED DATA" in retrieved_context:
+            parts = retrieved_context.split("STRUCTURED DATA")
+            analysis_blocks = []
+            for p in parts[1:]:
+                block = p.split("===\n", 1)[-1].split("=== DOCUMENT CONTEXT ===")[0].strip()
+                if block:
+                    analysis_blocks.append(block)
+            combined_analysis = "\n\n".join(analysis_blocks) if analysis_blocks else retrieved_context
+            answer_text = (
+                f"### 📊 Structured Data Analysis Result\n\n"
+                f"{combined_analysis}\n\n"
+                f"---\n"
+                f"> ⚠️ **Notice**: {notice}"
+            )
+        elif chunks:
+            label_cleaner = re.compile(r"^[a-f0-9\-]{36}_")
+            top_chunks_text = "\n\n".join([
+                f"> **{label_cleaner.sub('', c.citation_label)}**:\n> {c.text}"
+                for c in chunks[:3]
+            ])
+            answer_text = (
+                f"### 📄 Relevant Document Excerpts\n\n"
+                f"{top_chunks_text}\n\n"
+                f"---\n"
+                f"> ⚠️ **Notice**: {notice}"
+            )
+        else:
+            answer_text = (
+                "I could not find relevant information in the uploaded documents to answer this question.\n\n"
+                f"> ⚠️ **Notice**: {notice}"
+            )
+
+        return LLMGenerationResponse(
+            answer=answer_text,
+            citations=citations,
+            model=model_name,
+            total_tokens=0,
+        )
 
     async def generate_stream(
         self,
@@ -349,28 +365,36 @@ CORE CONVERSATIONAL PRINCIPLES:
         model: Optional[str] = None,
     ) -> AsyncGenerator[str, None]:
         """Streams LLM tokens asynchronously for Server-Sent Events (SSE) chat responses."""
-        target_model = model or self.model
         client = self._get_async_client()
-
         messages = self._build_prompt_messages(
             question=question.strip(),
             retrieved_context=retrieved_context,
             conversation_history=conversation_history,
         )
 
-        try:
-            stream = await client.chat.completions.create(
-                model=target_model,
-                messages=messages,  # type: ignore[arg-type]
-                temperature=self.temperature,
-                max_tokens=self.max_tokens,
-                stream=True,
-            )
+        last_error: Optional[Exception] = None
+        for current_model in self._get_model_candidates(model):
+            emitted = False
+            try:
+                stream = await client.chat.completions.create(
+                    model=current_model,
+                    messages=messages,  # type: ignore[arg-type]
+                    temperature=self.temperature,
+                    max_tokens=self.max_tokens,
+                    stream=True,
+                )
 
-            async for chunk in stream:
-                if chunk.choices and chunk.choices[0].delta.content:
-                    yield chunk.choices[0].delta.content
+                async for chunk in stream:
+                    if chunk.choices and chunk.choices[0].delta.content:
+                        emitted = True
+                        yield chunk.choices[0].delta.content
+                if emitted:
+                    return
+            except Exception as exc:
+                last_error = exc
+                logger.warning(f"Stream model '{current_model}' failed: {exc}")
+                if emitted:
+                    break
 
-        except Exception as exc:
-            logger.error(f"Error during LLM streaming: {exc}", exc_info=True)
-            yield f"\n\n[Error generating response: {str(exc)}]"
+        logger.error(f"Error during LLM streaming: {last_error}", exc_info=True)
+        yield f"\n\n[Error generating response: {str(last_error)}]"

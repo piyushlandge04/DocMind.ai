@@ -23,27 +23,40 @@ def is_qdrant_server_online(host: str, port: int, timeout: float = 0.3) -> bool:
         return False
 
 
+def _create_qdrant_client(client_cls: Any) -> Any:
+    """Builds either AsyncQdrantClient or QdrantClient with Qdrant Cloud URL, host, or local disk fallback."""
+    api_key = settings.QDRANT_API_KEY if settings.QDRANT_API_KEY else None
+    if settings.QDRANT_URL and settings.QDRANT_URL.strip():
+        logger.info(f"Connecting {client_cls.__name__} to Qdrant URL {settings.QDRANT_URL}...")
+        return client_cls(
+            url=settings.QDRANT_URL.strip(),
+            api_key=api_key,
+            timeout=30.0,
+            check_compatibility=False,
+        )
+    if is_qdrant_server_online(settings.QDRANT_HOST, settings.QDRANT_PORT):
+        logger.info(f"Connecting {client_cls.__name__} to {settings.QDRANT_HOST}:{settings.QDRANT_PORT}...")
+        return client_cls(
+            host=settings.QDRANT_HOST,
+            port=settings.QDRANT_PORT,
+            api_key=api_key,
+            timeout=30.0,
+            check_compatibility=False,
+        )
+    qdrant_dir = os.path.join(os.getcwd(), "data", "qdrant_db")
+    os.makedirs(qdrant_dir, exist_ok=True)
+    logger.info(
+        f"Qdrant server not running at {settings.QDRANT_HOST}:{settings.QDRANT_PORT}. "
+        f"Using local persistent Qdrant at '{qdrant_dir}'."
+    )
+    return client_cls(path=qdrant_dir)
+
+
 def get_async_qdrant_client() -> AsyncQdrantClient:
     """Provides a singleton AsyncQdrantClient with automatic local disk fallback."""
     global _async_client
     if _async_client is None:
-        if is_qdrant_server_online(settings.QDRANT_HOST, settings.QDRANT_PORT):
-            logger.info(f"Connecting AsyncQdrantClient to {settings.QDRANT_HOST}:{settings.QDRANT_PORT}...")
-            _async_client = AsyncQdrantClient(
-                host=settings.QDRANT_HOST,
-                port=settings.QDRANT_PORT,
-                api_key=settings.QDRANT_API_KEY if settings.QDRANT_API_KEY else None,
-                timeout=30.0,
-                check_compatibility=False,
-            )
-        else:
-            qdrant_dir = os.path.join(os.getcwd(), "data", "qdrant_db")
-            os.makedirs(qdrant_dir, exist_ok=True)
-            logger.info(
-                f"Qdrant server not running at {settings.QDRANT_HOST}:{settings.QDRANT_PORT}. "
-                f"Using local persistent Qdrant at '{qdrant_dir}'."
-            )
-            _async_client = AsyncQdrantClient(path=qdrant_dir)
+        _async_client = _create_qdrant_client(AsyncQdrantClient)
     return _async_client
 
 
@@ -51,23 +64,7 @@ def get_qdrant_client() -> QdrantClient:
     """Provides a singleton synchronous QdrantClient with automatic local disk fallback."""
     global _sync_client
     if _sync_client is None:
-        if is_qdrant_server_online(settings.QDRANT_HOST, settings.QDRANT_PORT):
-            logger.info(f"Connecting QdrantClient to {settings.QDRANT_HOST}:{settings.QDRANT_PORT}...")
-            _sync_client = QdrantClient(
-                host=settings.QDRANT_HOST,
-                port=settings.QDRANT_PORT,
-                api_key=settings.QDRANT_API_KEY if settings.QDRANT_API_KEY else None,
-                timeout=30.0,
-                check_compatibility=False,
-            )
-        else:
-            qdrant_dir = os.path.join(os.getcwd(), "data", "qdrant_db")
-            os.makedirs(qdrant_dir, exist_ok=True)
-            logger.info(
-                f"Qdrant server not running at {settings.QDRANT_HOST}:{settings.QDRANT_PORT}. "
-                f"Using local persistent Qdrant at '{qdrant_dir}'."
-            )
-            _sync_client = QdrantClient(path=qdrant_dir)
+        _sync_client = _create_qdrant_client(QdrantClient)
     return _sync_client
 
 

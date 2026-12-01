@@ -1,17 +1,6 @@
 import React, { useState, useRef } from 'react';
-import {
-  UploadCloud,
-  FileText,
-  FileSpreadsheet,
-  Presentation,
-  FileCode,
-  CheckCircle2,
-  AlertCircle,
-  Loader2,
-  Trash2,
-  RefreshCw,
-  Sparkles,
-} from 'lucide-react';
+import { CdnIcon } from './CdnIcon';
+import { renderFileIcon } from '../utils/fileIcon';
 import { documentService } from '../services/documentService';
 import { formatBytes, getFileTypeBadge } from '../utils/formatters';
 import { DocumentProcessingAnimation } from './DocumentProcessingAnimation';
@@ -44,19 +33,7 @@ export const DocumentUploader: React.FC<DocumentUploaderProps> = ({
   const [isProcessingQueue, setIsProcessingQueue] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const getFileIcon = (filename: string) => {
-    const ext = filename.split('.').pop()?.toLowerCase() || '';
-    if (['xlsx', 'xls', 'csv'].includes(ext)) {
-      return <FileSpreadsheet className="w-5 h-5 text-emerald-400" />;
-    }
-    if (ext === 'pptx') {
-      return <Presentation className="w-5 h-5 text-orange-400" />;
-    }
-    if (ext === 'json') {
-      return <FileCode className="w-5 h-5 text-amber-400" />;
-    }
-    return <FileText className="w-5 h-5 text-blue-400" />;
-  };
+  const getFileIcon = (filename: string) => renderFileIcon(filename, 'w-5 h-5');
 
   const handleAddFiles = (files: FileList | File[]) => {
     const newItems: UploadQueueItem[] = [];
@@ -201,35 +178,35 @@ export const DocumentUploader: React.FC<DocumentUploaderProps> = ({
       case 'completed':
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
-            <CheckCircle2 className="w-3.5 h-3.5" />
+            <CdnIcon icon="solar:check-circle-bold" className="w-3.5 h-3.5" />
             Completed
           </span>
         );
       case 'processing':
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-500/10 border border-indigo-500/30 text-indigo-400">
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            <CdnIcon icon="solar:refresh-circle-linear" className="w-3.5 h-3.5 animate-spin" />
             Vectorizing...
           </span>
         );
       case 'uploaded':
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-500/10 border border-blue-500/30 text-blue-400">
-            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+            <CdnIcon icon="solar:refresh-circle-linear" className="w-3.5 h-3.5 animate-spin" />
             Uploaded
           </span>
         );
       case 'uploading':
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-500/10 border border-sky-500/30 text-sky-400">
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            <CdnIcon icon="solar:refresh-circle-linear" className="w-3.5 h-3.5 animate-spin" />
             Uploading...
           </span>
         );
       case 'failed':
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-500/10 border border-rose-500/30 text-rose-400">
-            <AlertCircle className="w-3.5 h-3.5" />
+            <CdnIcon icon="solar:danger-circle-bold" className="w-3.5 h-3.5" />
             Failed
           </span>
         );
@@ -260,7 +237,7 @@ export const DocumentUploader: React.FC<DocumentUploaderProps> = ({
         }`}
       >
         <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-600/20 to-indigo-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 group-hover:scale-110 transition-transform shadow-lg shadow-blue-500/10">
-          <UploadCloud className="w-7 h-7" />
+          <CdnIcon icon="solar:cloud-upload-bold-duotone" className="w-7 h-7" />
         </div>
 
         <div className="space-y-1">
@@ -329,12 +306,12 @@ export const DocumentUploader: React.FC<DocumentUploaderProps> = ({
                 >
                   {isProcessingQueue ? (
                     <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <CdnIcon icon="solar:refresh-circle-linear" className="w-3.5 h-3.5 animate-spin" />
                       Processing...
                     </>
                   ) : (
                     <>
-                      <Sparkles className="w-3.5 h-3.5" />
+                      <CdnIcon icon="solar:stars-minimalistic-bold-duotone" className="w-3.5 h-3.5" />
                       Upload & Ingest ({pendingCount})
                     </>
                   )}
@@ -385,7 +362,7 @@ export const DocumentUploader: React.FC<DocumentUploaderProps> = ({
                           className="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-slate-800 transition-colors"
                           title="Remove file"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <CdnIcon icon="solar:trash-bin-trash-linear" className="w-3.5 h-3.5" />
                         </button>
                       )}
                     </div>

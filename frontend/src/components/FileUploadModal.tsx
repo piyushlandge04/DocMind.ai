@@ -1,5 +1,5 @@
 import React from 'react';
-import { X } from 'lucide-react';
+import { CdnIcon } from './CdnIcon';
 import { DocumentUploader } from './DocumentUploader';
 
 interface FileUploadModalProps {
@@ -28,7 +28,7 @@ export const FileUploadModal: React.FC<FileUploadModalProps> = ({
             onClick={onClose}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
           >
-            <X className="w-5 h-5" />
+            <CdnIcon icon="solar:close-circle-linear" className="w-5 h-5" />
           </button>
         </div>
 

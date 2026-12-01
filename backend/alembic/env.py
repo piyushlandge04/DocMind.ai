@@ -16,8 +16,8 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Set database URL dynamically from app settings
-config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
+# Set database URL dynamically from app settings (use direct/unpooled connection for migrations)
+config.set_main_option("sqlalchemy.url", settings.migration_database_url)
 
 # add your model's MetaData object here
 # for 'autogenerate' support

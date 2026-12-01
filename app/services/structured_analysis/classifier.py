@@ -14,13 +14,12 @@ GENERAL_KNOWLEDGE_PATTERNS = [
 ]
 
 OVERVIEW_PATTERNS = [
-    r"(what('s|\s+is)\s+(in|inside)\s+(this|the)\s+(file|document|dataset|data|csv|sheet|table|workbook))",
-    r"^(what('s|\s+is)\s+(this|the)\s+(file|document|dataset|data)\??)$",
+    r"(what('s|\s+is)\s+(in|inside)\s+(this|the)\s+(file|document|dataset|data|csv|sheet|table|workbook|pdf))",
+    r"^(what('s|\s+is)\s+(this|the)\s+(file|document|dataset|data|pdf)\??)$",
     r"^(what\s+is\s+in\s+this\??)$",
     r"^(what('s|\s+is)\s+this\??)$",
-    r"^(summarize\s+(this|the)\s+(file|document|dataset|data))",
-    r"^(describe\s+(this|the)\s+(file|document|dataset|data))",
-    r"^(overview\s+of\s+(this|the)\s+(file|document|dataset|data))",
+    r"^((summarize|summarise|explain|describe|overview\s+of|tell\s+me\s+about)\s+(this|the)\s+(file|document|dataset|data|pdf|spreadsheet|presentation|report)(\s+for\s+me)?\??)$",
+    r"^(give\s+(me\s+)?(an?\s+)?(overview|summary)\s+(of\s+)?(this|the)\s+(file|document|dataset|data|pdf)\??)$",
     r"^(what\s+columns(\s+are\s+(there|in\s+this\s+file))?\??)",
     r"^(show\s+columns|list\s+columns|column\s+names)",
 ]

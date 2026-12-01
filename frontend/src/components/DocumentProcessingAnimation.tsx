@@ -1,19 +1,11 @@
 import React, { useEffect, useState, useRef } from 'react';
-import {
-  FileText, FileSpreadsheet, Presentation, FileCode,
-  CheckCircle2, AlertCircle, Loader2, UploadCloud,
-  Cpu, Layers, Zap, Database, Check,
-} from 'lucide-react';
+import { CdnIcon } from './CdnIcon';
+import { renderFileIcon } from '../utils/fileIcon';
 import type { UploadQueueItem } from './DocumentUploader';
 
-// ── File icon (mirrors DocumentUploader logic) ────────────────────────────────
+// ── File icon (shared CDN file-type icon helper) ──────────────────────────────
 function FileIcon({ filename, className }: { filename: string; className?: string }) {
-  const ext = filename.split('.').pop()?.toLowerCase() || '';
-  const cls = className ?? 'w-4 h-4';
-  if (['xlsx', 'xls', 'csv'].includes(ext)) return <FileSpreadsheet className={`${cls} text-emerald-400`} />;
-  if (ext === 'pptx') return <Presentation className={`${cls} text-orange-400`} />;
-  if (['json', 'md', 'txt'].includes(ext)) return <FileCode className={`${cls} text-amber-400`} />;
-  return <FileText className={`${cls} text-blue-400`} />;
+  return <>{renderFileIcon(filename, className ?? 'w-4 h-4')}</>;
 }
 
 // ── Stage types ───────────────────────────────────────────────────────────────
@@ -28,12 +20,12 @@ interface Stage {
 }
 
 const STAGES: Stage[] = [
-  { key: 'upload', label: 'Upload',    icon: <UploadCloud className="w-3.5 h-3.5" />, activeStatuses: ['uploading'],  completedAfter: ['uploaded', 'processing', 'completed'] },
-  { key: 'parse',  label: 'Parse',     icon: <FileText    className="w-3.5 h-3.5" />, activeStatuses: ['uploaded'],   completedAfter: ['processing', 'completed'] },
-  { key: 'chunk',  label: 'Chunk',     icon: <Layers      className="w-3.5 h-3.5" />, activeStatuses: ['processing'], completedAfter: ['completed'] },
-  { key: 'embed',  label: 'Embed',     icon: <Cpu         className="w-3.5 h-3.5" />, activeStatuses: ['processing'], completedAfter: ['completed'] },
-  { key: 'index',  label: 'Index',     icon: <Database    className="w-3.5 h-3.5" />, activeStatuses: ['processing'], completedAfter: ['completed'] },
-  { key: 'ready',  label: 'Ready',     icon: <Zap         className="w-3.5 h-3.5" />, activeStatuses: [],             completedAfter: ['completed'] },
+  { key: 'upload', label: 'Upload', icon: <CdnIcon icon="solar:cloud-upload-bold-duotone" className="w-3.5 h-3.5" />, activeStatuses: ['uploading'],  completedAfter: ['uploaded', 'processing', 'completed'] },
+  { key: 'parse',  label: 'Parse',  icon: <CdnIcon icon="solar:document-text-bold-duotone" className="w-3.5 h-3.5" />, activeStatuses: ['uploaded'],   completedAfter: ['processing', 'completed'] },
+  { key: 'chunk',  label: 'Chunk',  icon: <CdnIcon icon="solar:layers-bold-duotone" className="w-3.5 h-3.5" />, activeStatuses: ['processing'], completedAfter: ['completed'] },
+  { key: 'embed',  label: 'Embed',  icon: <CdnIcon icon="solar:cpu-bolt-bold-duotone" className="w-3.5 h-3.5" />, activeStatuses: ['processing'], completedAfter: ['completed'] },
+  { key: 'index',  label: 'Index',  icon: <CdnIcon icon="solar:database-bold-duotone" className="w-3.5 h-3.5" />, activeStatuses: ['processing'], completedAfter: ['completed'] },
+  { key: 'ready',  label: 'Ready',  icon: <CdnIcon icon="solar:bolt-bold-duotone" className="w-3.5 h-3.5" />, activeStatuses: [],             completedAfter: ['completed'] },
 ];
 
 function resolveStage(
@@ -157,21 +149,21 @@ export const DocumentProcessingAnimation: React.FC<DocumentProcessingAnimationPr
 
         {completed && !showTravel && (
           <div className="dm-pop flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/25">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+            <CdnIcon icon="solar:check-circle-bold" className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
             <span className="text-[11px] font-semibold text-emerald-400">Document indexed & ready</span>
           </div>
         )}
 
         {failed && !showTravel && (
           <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-rose-500/10 border border-rose-500/25">
-            <AlertCircle className="w-3.5 h-3.5 text-rose-400 flex-shrink-0" />
+            <CdnIcon icon="solar:danger-circle-bold" className="w-3.5 h-3.5 text-rose-400 flex-shrink-0" />
             <span className="text-[11px] font-semibold text-rose-400">Unable to process document</span>
           </div>
         )}
 
         {isActive && !showTravel && (
           <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
-            <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-400 flex-shrink-0" />
+            <CdnIcon icon="solar:refresh-circle-linear" className="w-3.5 h-3.5 animate-spin text-blue-400 flex-shrink-0" />
             <span className="font-medium">Processing document…</span>
           </div>
         )}
@@ -196,7 +188,7 @@ export const DocumentProcessingAnimation: React.FC<DocumentProcessingAnimationPr
                   <div className="w-7 h-7 flex items-center justify-center">
                     {isDone && (
                       <div className="dm-pop w-6 h-6 rounded-full bg-emerald-500/15 border border-emerald-500/50 flex items-center justify-center text-emerald-400 shadow-xs">
-                        <Check className="w-3.5 h-3.5" />
+                        <CdnIcon icon="solar:check-bold" className="w-3.5 h-3.5" />
                       </div>
                     )}
                     {isStageActive && (
@@ -206,7 +198,7 @@ export const DocumentProcessingAnimation: React.FC<DocumentProcessingAnimationPr
                     )}
                     {isError && (
                       <div className="w-6 h-6 rounded-full bg-rose-500/20 border border-rose-500/50 flex items-center justify-center text-rose-400">
-                        <AlertCircle className="w-3.5 h-3.5" />
+                        <CdnIcon icon="solar:danger-circle-bold" className="w-3.5 h-3.5" />
                       </div>
                     )}
                     {isWaiting && (

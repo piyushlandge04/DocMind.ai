@@ -176,10 +176,16 @@ class QueryPlanner:
         Uses LLM (Gemini/OpenAI) to generate validated JSON plan matching the StructuredAnalysisPlan schema.
         """
         key = api_key or settings.OPENAI_API_KEY
-        if not key:
+        if not key or key.startswith("your-"):
             return cls.plan_heuristically(question, [])
 
-        client = AsyncOpenAI(api_key=key, base_url=settings.OPENAI_BASE_URL)
+        base_url = settings.OPENAI_BASE_URL
+        if key.startswith("AQ.") and not base_url:
+            base_url = "https://generativelanguage.googleapis.com/v1beta/openai/"
+        elif key.startswith("sk-or-v1-") and not base_url:
+            base_url = "https://openrouter.ai/api/v1"
+
+        client = AsyncOpenAI(api_key=key, base_url=base_url)
 
         history_str = ""
         if conversation_history:
@@ -224,20 +230,33 @@ RULES:
 - For "average sales", operation="aggregation", aggregation_func="mean", target_column="sales".
 - Return ONLY the JSON object. Do not include markdown code block syntax.
 """
-        try:
-            res = await client.chat.completions.create(
-                model=settings.LLM_MODEL,
-                messages=[{"role": "user", "content": prompt}],
-                temperature=0.0,
-            )
-            raw_text = res.choices[0].message.content or "{}"
-            raw_text = re.sub(r"^```json\s*", "", raw_text.strip())
-            raw_text = re.sub(r"```$", "", raw_text.strip())
-            plan_dict = json.loads(raw_text)
-            return StructuredAnalysisPlan.model_validate(plan_dict)
-        except Exception as exc:
-            logger.warning(f"LLM planning fallback to heuristics due to: {exc}")
-            return cls.plan_heuristically(question, [])
+        candidates = [settings.LLM_MODEL]
+        if key.startswith("AQ."):
+            for backup in ["gemini-3-flash-preview", "gemini-3.5-flash-lite", "gemini-flash-lite-latest"]:
+                if backup not in candidates:
+                    candidates.append(backup)
+
+        last_exc: Optional[Exception] = None
+        for current_model in candidates:
+            try:
+                res = await client.chat.completions.create(
+                    model=current_model,
+                    messages=[{"role": "user", "content": prompt}],
+                    temperature=0.0,
+                )
+                raw_text = (res.choices[0].message.content or "").strip()
+                if not raw_text:
+                    continue
+                raw_text = re.sub(r"^```json\s*", "", raw_text)
+                raw_text = re.sub(r"```$", "", raw_text.strip())
+                plan_dict = json.loads(raw_text)
+                return StructuredAnalysisPlan.model_validate(plan_dict)
+            except Exception as exc:
+                last_exc = exc
+                continue
+
+        logger.warning(f"LLM planning fallback to heuristics due to: {last_exc}")
+        return cls.plan_heuristically(question, [])
 
     @classmethod
     def _find_target_column(

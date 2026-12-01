@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Loader2, Plus } from 'lucide-react';
+import { CdnIcon } from './CdnIcon';
 
 interface ChatInputProps {
   onSendMessage: (question: string) => void;
@@ -75,7 +75,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
             title="Upload documents (PDF, DOCX, XLSX, XLS, CSV, TXT, JSON, MD, PPTX)"
             className="ml-3 p-2 rounded-xl text-slate-400 hover:text-blue-300 hover:bg-slate-800/80 active:scale-95 transition-all flex items-center justify-center cursor-pointer flex-shrink-0"
           >
-            <Plus className="w-5 h-5" />
+            <CdnIcon icon="solar:add-circle-linear" className="w-5 h-5" />
           </button>
         )}
 
@@ -103,9 +103,9 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           }`}
         >
           {isLoading ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
+            <CdnIcon icon="solar:refresh-circle-linear" className="w-4 h-4 animate-spin" />
           ) : (
-            <Send className="w-4 h-4" />
+            <CdnIcon icon="solar:plain-bold" className="w-4 h-4" />
           )}
         </button>
       </form>

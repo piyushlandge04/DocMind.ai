@@ -1,18 +1,5 @@
 import React, { useState } from 'react';
-import {
-  MessageSquarePlus,
-  MessageSquare,
-  CheckSquare,
-  Square,
-  Trash2,
-  Edit2,
-  Check,
-  X,
-  Database,
-  LogIn,
-  LogOut,
-} from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { CdnIcon } from './CdnIcon';
 import type { ConversationThread, DocumentItem } from '../types';
 import { getFileTypeBadge } from '../utils/formatters';
 
@@ -39,7 +26,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   selectedDocIds,
   onToggleDocFilter,
 }) => {
-  const { user, openAuthModal, logout } = useAuth();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
 
@@ -70,7 +56,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onClick={onNewChat}
           className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-semibold py-2.5 px-4 rounded-xl shadow-lg shadow-blue-600/20 transition-all active:scale-[0.98] cursor-pointer"
         >
-          <MessageSquarePlus className="w-4 h-4" />
+          <CdnIcon icon="solar:chat-round-plus-bold" className="w-4 h-4" />
           New Chat
         </button>
       </div>
@@ -103,9 +89,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     }`}
                   >
                     {isSelected ? (
-                      <CheckSquare className="w-3.5 h-3.5 text-blue-400 flex-shrink-0" />
+                      <CdnIcon icon="solar:check-square-bold" className="w-3.5 h-3.5 text-blue-400 flex-shrink-0" />
                     ) : (
-                      <Square className="w-3.5 h-3.5 text-slate-600 group-hover:text-slate-400 flex-shrink-0" />
+                      <CdnIcon icon="solar:stop-linear" className="w-3.5 h-3.5 text-slate-600 group-hover:text-slate-400 flex-shrink-0" />
                     )}
                     <span className="truncate flex-1 font-medium">{doc.original_filename}</span>
                     <span className={`text-[9px] px-1 py-0.5 rounded border ${badge.bg}`}>
@@ -156,7 +142,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         className="p-1 text-emerald-400 hover:bg-slate-800 rounded"
                         title="Save title"
                       >
-                        <Check className="w-3 h-3" />
+                        <CdnIcon icon="solar:check-read-linear" className="w-3 h-3" />
                       </button>
                       <button
                         type="button"
@@ -164,7 +150,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         className="p-1 text-slate-400 hover:bg-slate-800 rounded"
                         title="Cancel"
                       >
-                        <X className="w-3 h-3" />
+                        <CdnIcon icon="solar:close-circle-linear" className="w-3 h-3" />
                       </button>
                     </form>
                   );
@@ -183,7 +169,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       onClick={() => onSelectConversation(conv.id)}
                       className="flex items-center gap-2 truncate flex-1 text-left cursor-pointer"
                     >
-                      <MessageSquare className="w-3.5 h-3.5 flex-shrink-0" />
+                      <CdnIcon icon="solar:chat-round-dots-linear" className="w-3.5 h-3.5 flex-shrink-0" />
                       <span className="truncate" title={conv.title}>
                         {conv.title}
                       </span>
@@ -197,7 +183,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           className="p-1 text-slate-500 hover:text-blue-400 rounded transition-colors"
                           title="Rename Thread"
                         >
-                          <Edit2 className="w-3 h-3" />
+                          <CdnIcon icon="solar:pen-linear" className="w-3 h-3" />
                         </button>
                       )}
 
@@ -210,7 +196,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           className="p-1 text-slate-500 hover:text-rose-400 rounded transition-colors"
                           title="Delete Thread"
                         >
-                          <Trash2 className="w-3 h-3" />
+                          <CdnIcon icon="solar:trash-bin-trash-linear" className="w-3 h-3" />
                         </button>
                       )}
                     </div>
@@ -222,46 +208,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       </div>
 
-      {/* Sidebar Footer with Tenant Auth Status */}
+      {/* Sidebar Footer with Workspace Status */}
       <div className="p-3 border-t border-slate-800/60 bg-slate-950/90 flex flex-col gap-2">
         <div className="flex items-center justify-between text-[11px] text-slate-500">
           <span className="flex items-center gap-1.5">
-            <Database className="w-3.5 h-3.5 text-slate-400" />
+            <CdnIcon icon="solar:database-bold-duotone" className="w-3.5 h-3.5 text-slate-400" />
             Indexed Corpus
           </span>
           <span className="font-semibold text-slate-300">{documents.length} Files</span>
         </div>
 
-        {user ? (
-          <div className="flex items-center justify-between pt-2 border-t border-slate-800/40">
-            <div className="flex items-center gap-2 truncate flex-1 mr-2">
-              <div className="w-6 h-6 rounded-full bg-blue-600/20 border border-blue-500/30 text-blue-400 flex items-center justify-center text-[10px] font-bold flex-shrink-0">
-                {user.email.charAt(0).toUpperCase()}
-              </div>
-              <div className="truncate">
-                <p className="text-xs font-medium text-slate-200 truncate">
-                  {user.full_name || user.email.split('@')[0]}
-                </p>
-                <p className="text-[10px] text-slate-500 truncate">{user.email}</p>
-              </div>
-            </div>
-            <button
-              onClick={logout}
-              className="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-slate-800/60 transition-colors"
-              title="Sign Out"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        ) : (
-          <button
-            onClick={openAuthModal}
-            className="w-full flex items-center justify-center gap-2 py-2 px-3 bg-slate-900 hover:bg-slate-850 border border-slate-700/80 rounded-xl text-xs font-semibold text-slate-200 transition-colors cursor-pointer"
-          >
-            <LogIn className="w-3.5 h-3.5 text-blue-400" />
-            <span>Sign In / Register</span>
-          </button>
-        )}
+        <div className="flex items-center gap-2 pt-2 border-t border-slate-800/40 text-[11px] text-slate-400">
+          <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          <span className="truncate font-medium text-slate-300">Local Workspace Active</span>
+        </div>
       </div>
     </aside>
   );

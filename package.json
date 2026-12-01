@@ -9,5 +9,9 @@
     "test:frontend": "npm --prefix frontend run test",
     "test:backend": "pytest tests/ -v",
     "test": "npm run test:backend && npm run test:frontend"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.13",
+    "@neon/env": "^2.1.16"
   }
 }

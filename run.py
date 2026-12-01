@@ -29,8 +29,8 @@ processes = []
 def find_python():
     """Locate the best python executable in the environment."""
     candidates = [
-        sys.executable,
         os.path.join(ROOT_DIR, ".venv", "bin", "python"),
+        sys.executable,
         "/opt/anaconda3/bin/python",
         "python3",
         "python",
