@@ -27,7 +27,8 @@ class SchemaInspector:
 
         try:
             if ext in ("xlsx", "xls"):
-                excel_file = pd.ExcelFile(storage_path)
+                excel_engine = "xlrd" if ext == "xls" else "openpyxl"
+                excel_file = pd.ExcelFile(storage_path, engine=excel_engine)
                 for sheet in excel_file.sheet_names:
                     df = pd.read_excel(excel_file, sheet_name=sheet, nrows=5)
                     schema_info["sheets"][sheet] = {

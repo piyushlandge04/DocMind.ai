@@ -3,6 +3,7 @@ import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
 import { FileUploadModal } from './components/FileUploadModal';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { ChatPage } from './pages/ChatPage';
 import { documentService } from './services/documentService';
 import { useChat } from './hooks/useChat';
@@ -11,6 +12,7 @@ import type { DocumentItem } from './types';
 function MainApp() {
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [selectedDocIds, setSelectedDocIds] = useState<string[]>([]);
+  const [deletingDocId, setDeletingDocId] = useState<string | null>(null);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const { user } = useAuth();
 
@@ -49,6 +51,19 @@ function MainApp() {
     );
   };
 
+  const handleDeleteDocument = async (docId: string) => {
+    setDeletingDocId(docId);
+    try {
+      await documentService.deleteDocument(docId);
+      setDocuments((prev) => prev.filter((d) => d.id !== docId));
+      setSelectedDocIds((prev) => prev.filter((id) => id !== docId));
+    } catch (err) {
+      console.error('Failed to delete document:', err);
+    } finally {
+      setDeletingDocId(null);
+    }
+  };
+
   const handleNewChatClick = () => {
     startNewConversation();
   };
@@ -58,11 +73,12 @@ function MainApp() {
   };
 
   return (
-    <div className="flex flex-col h-screen w-screen bg-[#090d16] text-slate-100 overflow-hidden select-none">
+    <div className="flex flex-col h-full w-full bg-slate-50 text-slate-900 dark:bg-[#090d16] dark:text-slate-100 overflow-hidden overscroll-none select-text transition-colors duration-200">
       {/* Top Navigation */}
       <Navbar
         onOpenUpload={() => setIsUploadModalOpen(true)}
         documentCount={documents.length}
+        selectedCount={selectedDocIds.length}
       />
 
       {/* Main App Workspace */}
@@ -78,6 +94,10 @@ function MainApp() {
           documents={documents}
           selectedDocIds={selectedDocIds}
           onToggleDocFilter={handleToggleDocFilter}
+          onDeleteDocument={handleDeleteDocument}
+          deletingDocId={deletingDocId}
+          onSelectAllDocs={() => setSelectedDocIds(documents.map((d) => d.id))}
+          onClearDocFilters={() => setSelectedDocIds([])}
         />
 
         {/* Unified Chat Workspace */}
@@ -85,10 +105,14 @@ function MainApp() {
           <ChatPage
             messages={messages}
             isLoading={isChatLoading}
-            onSendMessage={(q) => sendMessage(q, selectedDocIds)}
+            onSendMessage={(q) => sendMessage(q, selectedDocIds, documents.length > 0)}
             onNewChat={handleNewChatClick}
-            onRetry={() => retryLastQuestion(selectedDocIds)}
+            onRetry={() => retryLastQuestion(selectedDocIds, documents.length > 0)}
             selectedDocIds={selectedDocIds}
+            selectedFilenames={documents
+              .filter((d) => selectedDocIds.includes(d.id))
+              .map((d) => d.original_filename)}
+            hasDocuments={documents.length > 0}
             onOpenUploadModal={() => setIsUploadModalOpen(true)}
           />
         </main>
@@ -106,9 +130,11 @@ function MainApp() {
 
 export function App() {
   return (
-    <AuthProvider>
-      <MainApp />
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <MainApp />
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
 

@@ -132,3 +132,24 @@ async def test_structured_data_service_end_to_end():
         # Total revenue for 2025 should be 1,200,000 + 800,000 = 2,000,000
         assert result.result_data["value"] == 2000000.0
         assert "Total Sum of 'Revenue': 2,000,000.00" in result.formatted_summary
+
+
+@pytest.mark.anyio
+async def test_multi_column_numeric_preference_xlsx_and_csv():
+    """Verify planner picks numeric metric column over subject/entity text column when both appear in the question."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        csv_path = os.path.join(tmpdir, "budgets.csv")
+        pd.DataFrame({
+            "Department": ["AI Research", "Cloud Infra", "Security"],
+            "AnnualBudget": [450000, 620000, 310000],
+        }).to_csv(csv_path, index=False)
+
+        service = StructuredDataService()
+        res = await service.analyze_file(
+            storage_path=csv_path,
+            filename="budgets.csv",
+            question="Which department has the highest AnnualBudget?",
+        )
+        assert res.success is True
+        assert res.result_data[0]["Department"] == "Cloud Infra"
+        assert res.result_data[0]["AnnualBudget"] == 620000

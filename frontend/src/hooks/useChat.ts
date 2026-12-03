@@ -105,12 +105,13 @@ export function useChat() {
     }
   };
 
-  const sendMessage = async (question: string, documentIds?: string[]) => {
+  const sendMessage = async (question: string, documentIds?: string[], hasDocuments: boolean = true) => {
     if (!question.trim() || isLoading) return;
 
     setError(null);
     setLastQuestion(question);
 
+    const now = Date.now();
     const nowStr = new Intl.DateTimeFormat('en-US', {
       hour: 'numeric',
       minute: 'numeric',
@@ -118,11 +119,33 @@ export function useChat() {
     }).format(new Date());
 
     const userMessage: ChatMessage = {
-      id: `user-${Date.now()}`,
+      id: `user-${now}`,
       role: 'user',
       content: question.trim(),
       timestamp: nowStr,
     };
+
+    if (!hasDocuments) {
+      const uploadFileMessage: ChatMessage = {
+        id: `assistant-${now + 1}`,
+        role: 'assistant',
+        content: 'Please upload your file.',
+        timestamp: nowStr,
+      };
+      setMessages((prev) => [...prev, userMessage, uploadFileMessage]);
+      return;
+    }
+
+    if (!documentIds || documentIds.length === 0) {
+      const selectFileMessage: ChatMessage = {
+        id: `assistant-${now + 1}`,
+        role: 'assistant',
+        content: 'Please select your file.',
+        timestamp: nowStr,
+      };
+      setMessages((prev) => [...prev, userMessage, selectFileMessage]);
+      return;
+    }
 
     setMessages((prev) => [...prev, userMessage]);
     setIsLoading(true);
@@ -172,9 +195,9 @@ export function useChat() {
     }
   };
 
-  const retryLastQuestion = (documentIds?: string[]) => {
+  const retryLastQuestion = (documentIds?: string[], hasDocuments: boolean = true) => {
     if (lastQuestion) {
-      sendMessage(lastQuestion, documentIds);
+      sendMessage(lastQuestion, documentIds, hasDocuments);
     }
   };
 

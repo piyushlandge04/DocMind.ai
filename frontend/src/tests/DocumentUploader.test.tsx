@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { DocumentUploader } from '../components/DocumentUploader';
+import { DocumentProcessingAnimation } from '../components/DocumentProcessingAnimation';
 
 describe('DocumentUploader Component', () => {
   it('renders upload dropzone with supported format indicators', () => {
@@ -32,5 +33,31 @@ describe('DocumentUploader Component', () => {
     expect(await screen.findByText('revenue.xlsx')).toBeInTheDocument();
     expect(screen.getAllByText('EXCEL').length).toBeGreaterThan(0);
     expect(screen.getByText('Ready to Upload')).toBeInTheDocument();
+  });
+
+  it('renders enhanced pipeline stages and completion badges in DocumentProcessingAnimation', () => {
+    const file = new File(['resume'], 'resume (1).pdf', { type: 'application/pdf' });
+    render(
+      <DocumentProcessingAnimation
+        item={{
+          id: 'item-1',
+          file,
+          name: 'resume (1).pdf',
+          size: 75571,
+          type: 'pdf',
+          uploadProgress: 100,
+          status: 'completed',
+          totalChunks: 9,
+          pageCount: 1,
+        }}
+      />
+    );
+
+    expect(screen.getByText('Document indexed & ready')).toBeInTheDocument();
+    expect(screen.getByText('9 chunks vectorized')).toBeInTheDocument();
+    expect(screen.getByText('1 pages / units')).toBeInTheDocument();
+    for (const label of ['Upload', 'Parse', 'Chunk', 'Embed', 'Index', 'Ready']) {
+      expect(screen.getByText(label)).toBeInTheDocument();
+    }
   });
 });

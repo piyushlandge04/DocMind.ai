@@ -1,8 +1,17 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/fluent-color/bot-sparkle-24.svg" />
+    <script>
+      (function () {
+        var saved = localStorage.getItem('docmind-theme');
+        var mode = saved === 'light' || saved === 'dark' ? saved : 'dark';
+        document.documentElement.classList.remove('light', 'dark');
+        document.documentElement.classList.add(mode);
+        document.documentElement.setAttribute('data-theme', mode);
+      })();
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>DocMind.AI — AI Document Intelligence</title>
     <meta name="description" content="DocMind.AI — Upload documents and chat with them using AI-powered RAG, semantic search, and Gemini." />

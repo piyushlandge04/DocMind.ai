@@ -1,115 +1,86 @@
 import React from 'react';
+import { CdnIcon } from './CdnIcon';
+import { DocMindLogo } from './DocMindLogo';
+import { useTheme } from '../context/ThemeContext';
 
 interface NavbarProps {
   onOpenUpload?: () => void;
   documentCount?: number;
+  selectedCount?: number;
 }
 
-const ICONS = {
-  brand: 'https://api.iconify.design/fluent-color/bot-sparkle-24.svg',
-  gemini: 'https://api.iconify.design/logos/google-gemini.svg',
-  huggingface: 'https://api.iconify.design/logos/hugging-face-icon.svg',
-  qdrant: 'https://api.iconify.design/logos/qdrant-icon.svg',
-  upload: 'https://api.iconify.design/solar/cloud-upload-bold-duotone.svg?color=%23ffffff',
-};
+export const Navbar: React.FC<NavbarProps> = ({
+  onOpenUpload,
+  documentCount,
+  selectedCount,
+}) => {
+  const { theme, toggleTheme } = useTheme();
+  const hasDocs = typeof documentCount === 'number' && documentCount > 0;
 
-export const Navbar: React.FC<NavbarProps> = ({ onOpenUpload, documentCount }) => {
   return (
-    <header className="h-16 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-xl px-5 sm:px-6 flex items-center justify-between sticky top-0 z-30 select-none transition-all">
-      {/* Left: Brand Identity */}
-      <div className="flex items-center gap-3.5">
-        <div className="relative group">
-          <div className="w-10 h-10 rounded-xl bg-slate-900/90 border border-slate-700/80 flex items-center justify-center shadow-lg shadow-blue-600/15 transition-transform duration-300 group-hover:scale-105">
-            <img
-              src={ICONS.brand}
-              alt="DocMind.AI Logo"
-              className="w-6 h-6 object-contain"
-            />
-          </div>
+    <header className="h-14 border-b border-slate-200/80 dark:border-slate-800/70 bg-white/90 dark:bg-[#090d16]/90 backdrop-blur-md px-5 sm:px-6 flex items-center justify-between sticky top-0 z-30 select-text transition-colors duration-200">
+      {/* Left: Minimal Brand Identity */}
+      <div className="flex items-center gap-2.5">
+        <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center shadow-xs">
+          <DocMindLogo className="w-4.5 h-4.5" />
         </div>
 
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="font-bold text-slate-100 tracking-tight text-base sm:text-lg flex items-center">
-              DocMind
-              <span className="bg-gradient-to-r from-blue-400 via-indigo-300 to-cyan-300 bg-clip-text text-transparent ml-0.5">
-                .AI
-              </span>
-            </h1>
-            <span className="text-[10px] font-semibold tracking-wider px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/25 shadow-sm">
-              PRO
+        <div className="flex items-baseline gap-2">
+          <h1 className="font-semibold text-slate-900 dark:text-slate-100 tracking-tight text-sm sm:text-base">
+            DocMind<span className="text-blue-600 dark:text-blue-400">.AI</span>
+          </h1>
+          <span className="hidden sm:inline text-[11px] font-normal text-slate-500">
+            Document Intelligence
+          </span>
+        </div>
+      </div>
+
+      {/* Right: File Status, Theme Toggle & Upload Action */}
+      <div className="flex items-center gap-2.5">
+        {typeof documentCount === 'number' && (
+          <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-md bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800/80 text-[11px] text-slate-500 dark:text-slate-400">
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                hasDocs && selectedCount && selectedCount > 0
+                  ? 'bg-emerald-500 dark:bg-emerald-400'
+                  : hasDocs
+                  ? 'bg-amber-500 dark:bg-amber-400'
+                  : 'bg-slate-400 dark:bg-slate-600'
+              }`}
+            />
+            <span>
+              <strong className="font-medium text-slate-800 dark:text-slate-200">{documentCount}</strong>{' '}
+              {documentCount === 1 ? 'file' : 'files'}
+              {typeof selectedCount === 'number' && hasDocs && (
+                <span className="text-slate-400 dark:text-slate-500"> · {selectedCount} selected</span>
+              )}
             </span>
           </div>
-          <p className="text-[11px] text-slate-400 hidden sm:block">
-            Intelligent Multi-Modal Document RAG
-          </p>
-        </div>
-      </div>
-
-      {/* Middle: Architecture & Intelligence Engine Capsules (Hidden on small screens) */}
-      <div className="hidden lg:flex items-center gap-2.5">
-        {/* Active LLM Capsule */}
-        <div
-          className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs font-medium shadow-sm"
-          title="Conversational LLM Engine"
-        >
-          <img
-            src={ICONS.gemini}
-            alt="Google Gemini"
-            className="w-3.5 h-3.5 object-contain"
-          />
-          <span>Gemini 3 Flash</span>
-        </div>
-
-        {/* Vector Embeddings Capsule */}
-        <div
-          className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/25 text-indigo-300 text-xs font-medium shadow-sm"
-          title="Dense Vector Embedding Model"
-        >
-          <img
-            src={ICONS.huggingface}
-            alt="Hugging Face BGE-M3"
-            className="w-3.5 h-3.5 object-contain"
-          />
-          <span>BGE-M3 (1024-D)</span>
-        </div>
-
-        {/* Qdrant Vector DB Capsule */}
-        <div
-          className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 text-xs font-medium shadow-sm"
-          title="Qdrant Vector Database Engine"
-        >
-          <img
-            src={ICONS.qdrant}
-            alt="Qdrant"
-            className="w-3.5 h-3.5 object-contain"
-          />
-          <span>Qdrant Local</span>
-        </div>
-
-        {typeof documentCount === 'number' && (
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-400 text-xs font-medium">
-            <span className="text-slate-300 font-semibold">{documentCount}</span>
-            <span>files indexed</span>
-          </div>
         )}
-      </div>
 
-      {/* Right: Quick Actions */}
-      <div className="flex items-center gap-2.5 sm:gap-3">
-        {/* Upload Document Primary Action Button */}
+        {/* Light / Dark Mode Switcher */}
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+        >
+          <CdnIcon
+            icon={theme === 'dark' ? 'solar:sun-2-linear' : 'solar:moon-linear'}
+            className="w-4 h-4"
+          />
+        </button>
+
         {onOpenUpload && (
           <button
+            type="button"
             onClick={onOpenUpload}
-            className="flex items-center gap-2 px-3.5 py-1.5 sm:py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-semibold shadow-lg shadow-blue-600/30 hover:shadow-blue-600/40 border border-white/10 active:scale-95 transition-all cursor-pointer"
-            title="Upload and ingest documents into vector database"
+            className="h-8 px-3.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white dark:bg-slate-100 dark:hover:bg-white dark:text-slate-950 text-xs font-medium inline-flex items-center gap-1.5 transition-colors active:scale-[0.98] cursor-pointer shadow-xs"
+            title="Upload and index a document"
           >
-            <img
-              src={ICONS.upload}
-              alt=""
-              className="w-4 h-4 object-contain"
-            />
-            <span>Upload Document</span>
+            <CdnIcon icon="solar:upload-minimalistic-linear" className="w-3.5 h-3.5" />
+            <span>Upload File</span>
           </button>
         )}
       </div>

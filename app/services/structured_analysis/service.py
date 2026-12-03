@@ -70,7 +70,8 @@ class StructuredDataService(BaseService):
         resolved_sheet: Optional[str] = target_sheet
         try:
             if ext in ("xlsx", "xls"):
-                excel_file = pd.ExcelFile(storage_path)
+                excel_engine = "xlrd" if ext == "xls" else "openpyxl"
+                excel_file = pd.ExcelFile(storage_path, engine=excel_engine)
                 sheet_to_use = target_sheet if (target_sheet and target_sheet in excel_file.sheet_names) else excel_file.sheet_names[0]
                 df = pd.read_excel(excel_file, sheet_name=sheet_to_use)
                 resolved_sheet = sheet_to_use
@@ -87,10 +88,12 @@ class StructuredDataService(BaseService):
         if custom_plan:
             plan = custom_plan
         else:
+            numeric_cols = set(str(c) for c in df.select_dtypes(include=["number"]).columns)
             plan = self.planner.plan_heuristically(
                 question=question,
                 available_columns=list(df.columns),
                 conversation_history=conversation_history,
+                numeric_columns=numeric_cols,
             )
 
             # If heuristic did not identify a target column for an analytical question, attempt LLM planning

@@ -168,6 +168,77 @@ async def test_chat_service_full_mocked_flow():
         assert response.sources[0].score == 0.91
 
 
+@pytest.mark.anyio
+async def test_chat_service_requires_upload_and_selection_when_empty_list():
+    """Verify ChatService prompts upload when no docs exist and selection when docs exist but document_ids is []."""
+    mock_user = User(
+        id=uuid.uuid4(),
+        email="tenant@example.com",
+        hashed_password="hashed_pw_test",
+        is_active=True,
+    )
+    mock_conv = Conversation(
+        id=uuid.uuid4(),
+        user_id=mock_user.id,
+        title="No File Guard",
+    )
+    mock_conv.messages = []
+
+    mock_retrieval_service = MagicMock()
+    mock_retrieval_service.retrieve = AsyncMock()
+    mock_llm_service = MagicMock()
+    mock_llm_service.generate_answer = AsyncMock()
+
+    mock_db = MagicMock()
+    mock_db.commit = AsyncMock()
+    mock_db.refresh = AsyncMock()
+    mock_db.add = MagicMock()
+
+    mock_empty_res = MagicMock()
+    mock_empty_res.scalars.return_value.all.return_value = []
+    mock_empty_res.scalars.return_value.first.return_value = None
+
+    mock_has_doc_res = MagicMock()
+    mock_has_doc_res.scalars.return_value.all.return_value = []
+    mock_has_doc_res.scalars.return_value.first.return_value = uuid.uuid4()
+
+    chat_service = ChatService(
+        db=mock_db,
+        retrieval_service=mock_retrieval_service,
+        llm_service=mock_llm_service,
+    )
+
+    with patch.object(
+        chat_service,
+        "get_or_create_default_user",
+        new=AsyncMock(return_value=mock_user),
+    ), patch.object(
+        chat_service,
+        "get_or_create_conversation",
+        new=AsyncMock(return_value=mock_conv),
+    ):
+        # 1. No documents uploaded -> "Please upload your file."
+        mock_db.execute = AsyncMock(return_value=mock_empty_res)
+        resp_no_upload = await chat_service.chat(
+            request=ChatRequest(question="What is in my resume?", document_ids=[]),
+            user_id=mock_user.id,
+        )
+        assert resp_no_upload.answer == "Please upload your file."
+        assert resp_no_upload.sources == []
+
+        # 2. Documents uploaded, none selected -> "Please select your file."
+        mock_db.execute = AsyncMock(side_effect=[mock_empty_res, mock_has_doc_res])
+        resp_no_select = await chat_service.chat(
+            request=ChatRequest(question="What is in my resume?", document_ids=[]),
+            user_id=mock_user.id,
+        )
+        assert resp_no_select.answer == "Please select your file."
+        assert resp_no_select.sources == []
+
+        mock_retrieval_service.retrieve.assert_not_called()
+        mock_llm_service.generate_answer.assert_not_called()
+
+
 def test_embedding_service_mocked_transformer():
     """Verify EmbeddingService produces normalized 1024-d vectors with mocked SentenceTransformer."""
     mock_model = MagicMock()

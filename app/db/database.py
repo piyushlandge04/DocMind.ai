@@ -36,12 +36,13 @@ def create_db_engine() -> AsyncEngine:
         target_host = parsed.hostname or settings.POSTGRES_HOST
         target_port = parsed.port or settings.POSTGRES_PORT
         is_local = target_host in ("localhost", "127.0.0.1", "::1")
+        probe_timeout = 0.3 if is_local else 1.5
 
-        if is_local and not is_postgres_server_online(target_host, target_port):
+        if (is_local or settings.APP_ENV == "development") and not is_postgres_server_online(target_host, target_port, timeout=probe_timeout):
             os.makedirs("data", exist_ok=True)
             fallback_url = "sqlite+aiosqlite:///data/docmind.db"
             logger.info(
-                f"Local PostgreSQL not reachable at {target_host}:{target_port}. "
+                f"PostgreSQL server not reachable at {target_host}:{target_port}. "
                 f"Using local persistent SQLite database at '{fallback_url}'."
             )
             return create_async_engine(fallback_url, echo=settings.DB_ECHO, future=True)

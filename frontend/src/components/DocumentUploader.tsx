@@ -31,22 +31,24 @@ export const DocumentUploader: React.FC<DocumentUploaderProps> = ({
   const [queue, setQueue] = useState<UploadQueueItem[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [isProcessingQueue, setIsProcessingQueue] = useState(false);
+  const [validationError, setValidationError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const getFileIcon = (filename: string) => renderFileIcon(filename, 'w-5 h-5');
-
   const handleAddFiles = (files: FileList | File[]) => {
+    setValidationError(null);
     const newItems: UploadQueueItem[] = [];
     const filesArray = Array.from(files);
 
     for (const file of filesArray) {
       const ext = file.name.split('.').pop()?.toLowerCase() || '';
       if (!SUPPORTED_EXTENSIONS.includes(ext)) {
-        alert(`File format ".${ext}" is not supported. Supported formats: ${SUPPORTED_EXTENSIONS.join(', ')}`);
+        setValidationError(
+          `Unsupported format ".${ext || 'unknown'}". Allowed: ${SUPPORTED_EXTENSIONS.join(', ').toUpperCase()}.`
+        );
         continue;
       }
       if (file.size > 52428800) {
-        alert(`File "${file.name}" exceeds the 50MB maximum size limit.`);
+        setValidationError(`"${file.name}" exceeds the 50 MB per-file size limit.`);
         continue;
       }
 
@@ -104,7 +106,6 @@ export const DocumentUploader: React.FC<DocumentUploaderProps> = ({
     const pendingItems = queue.filter((item) => item.status === 'pending' || item.status === 'failed');
 
     for (const item of pendingItems) {
-      // 1. Stage: Uploading to POST /api/v1/documents/upload
       setQueue((prev) =>
         prev.map((q) => (q.id === item.id ? { ...q, status: 'uploading', uploadProgress: 40 } : q))
       );
@@ -114,7 +115,6 @@ export const DocumentUploader: React.FC<DocumentUploaderProps> = ({
         const docRecord = Array.isArray(uploadRes) ? uploadRes[0] : uploadRes;
         const docId = docRecord.document_id;
 
-        // 2. Stage: Uploaded
         setQueue((prev) =>
           prev.map((q) =>
             q.id === item.id
@@ -123,7 +123,6 @@ export const DocumentUploader: React.FC<DocumentUploaderProps> = ({
           )
         );
 
-        // 3. Stage: Processing Embeddings & Vectorizing to POST /api/v1/documents/{id}/process
         setQueue((prev) =>
           prev.map((q) => (q.id === item.id ? { ...q, status: 'processing', uploadProgress: 90 } : q))
         );
@@ -131,7 +130,6 @@ export const DocumentUploader: React.FC<DocumentUploaderProps> = ({
         const processRes = await documentService.processDocument(docId);
 
         if (processRes.status === 'completed') {
-          // 4. Stage: Completed
           setQueue((prev) =>
             prev.map((q) =>
               q.id === item.id
@@ -146,7 +144,6 @@ export const DocumentUploader: React.FC<DocumentUploaderProps> = ({
             )
           );
         } else {
-          // Failed in parser/embedding step
           setQueue((prev) =>
             prev.map((q) =>
               q.id === item.id
@@ -177,42 +174,42 @@ export const DocumentUploader: React.FC<DocumentUploaderProps> = ({
     switch (item.status) {
       case 'completed':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
-            <CdnIcon icon="solar:check-circle-bold" className="w-3.5 h-3.5" />
-            Completed
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-500/10 border border-emerald-500/25 text-emerald-400">
+            <CdnIcon icon="solar:check-circle-bold" className="w-3 h-3" />
+            Indexed
           </span>
         );
       case 'processing':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-500/10 border border-indigo-500/30 text-indigo-400">
-            <CdnIcon icon="solar:refresh-circle-linear" className="w-3.5 h-3.5 animate-spin" />
-            Vectorizing...
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-500/10 border border-indigo-500/25 text-indigo-400">
+            <CdnIcon icon="solar:refresh-circle-linear" className="w-3 h-3 animate-spin" />
+            Vectorizing
           </span>
         );
       case 'uploaded':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-500/10 border border-blue-500/30 text-blue-400">
-            <CdnIcon icon="solar:refresh-circle-linear" className="w-3.5 h-3.5 animate-spin" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-blue-500/10 border border-blue-500/25 text-blue-400">
+            <CdnIcon icon="solar:refresh-circle-linear" className="w-3 h-3 animate-spin" />
             Uploaded
           </span>
         );
       case 'uploading':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-500/10 border border-sky-500/30 text-sky-400">
-            <CdnIcon icon="solar:refresh-circle-linear" className="w-3.5 h-3.5 animate-spin" />
-            Uploading...
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-sky-500/10 border border-sky-500/25 text-sky-400">
+            <CdnIcon icon="solar:refresh-circle-linear" className="w-3 h-3 animate-spin" />
+            Uploading
           </span>
         );
       case 'failed':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-500/10 border border-rose-500/30 text-rose-400">
-            <CdnIcon icon="solar:danger-circle-bold" className="w-3.5 h-3.5" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-rose-500/10 border border-rose-500/25 text-rose-400">
+            <CdnIcon icon="solar:danger-circle-bold" className="w-3 h-3" />
             Failed
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-800 text-slate-400">
+          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-800/90 text-slate-400 border border-slate-700/60">
             Ready to Upload
           </span>
         );
@@ -223,45 +220,62 @@ export const DocumentUploader: React.FC<DocumentUploaderProps> = ({
   const completedCount = queue.filter((q) => q.status === 'completed').length;
 
   return (
-    <div className="w-full space-y-6">
-      {/* Dropzone Container */}
+    <div className="w-full space-y-4">
+      {/* Inline Validation Alert */}
+      {validationError && (
+        <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300">
+          <span className="flex items-center gap-2">
+            <CdnIcon icon="solar:danger-triangle-linear" className="w-4 h-4 text-rose-400 flex-shrink-0" />
+            {validationError}
+          </span>
+          <button
+            type="button"
+            onClick={() => setValidationError(null)}
+            className="text-rose-400 hover:text-rose-200 cursor-pointer"
+          >
+            <CdnIcon icon="solar:close-circle-linear" className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Minimal Dropzone Surface */}
       <div
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         onClick={() => fileInputRef.current?.click()}
-        className={`relative border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-3 group ${
+        className={`relative border border-dashed rounded-xl px-6 py-7 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-3 group ${
           isDragging
-            ? 'border-blue-500 bg-blue-500/10 scale-[1.01]'
-            : 'border-slate-700/80 hover:border-blue-500/60 bg-slate-950/60 hover:bg-slate-900/80'
+            ? 'border-blue-500 dark:border-blue-400 bg-blue-50 dark:bg-blue-500/10'
+            : 'border-slate-300 dark:border-slate-700/80 hover:border-slate-400 dark:hover:border-slate-500 bg-slate-50/70 dark:bg-slate-950/50 hover:bg-slate-100/70 dark:hover:bg-slate-900/60'
         }`}
       >
-        <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-600/20 to-indigo-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 group-hover:scale-110 transition-transform shadow-lg shadow-blue-500/10">
-          <CdnIcon icon="solar:cloud-upload-bold-duotone" className="w-7 h-7" />
+        <div className="w-11 h-11 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 group-hover:border-slate-300 dark:group-hover:border-slate-700 transition-colors">
+          <CdnIcon icon="solar:cloud-upload-linear" className="w-5 h-5" />
         </div>
 
         <div className="space-y-1">
-          <p className="text-sm font-semibold text-slate-100">
-            Drag & drop files here, or <span className="text-blue-400 underline font-bold">browse your computer</span>
+          <p className="text-sm font-medium text-slate-800 dark:text-slate-100">
+            Drag & drop files here, or{' '}
+            <span className="text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300 underline underline-offset-2 font-semibold">
+              browse your computer
+            </span>
           </p>
-          <p className="text-xs text-slate-400">
-            Supports multiple file uploads up to 50MB per file
+          <p className="text-xs text-slate-500">
+            Multiple files supported · Max 50 MB per file
           </p>
         </div>
 
-        {/* Supported File Formats Badges */}
-        <div className="flex flex-wrap items-center justify-center gap-1.5 pt-2 max-w-xl">
-          {SUPPORTED_EXTENSIONS.map((ext) => {
-            const badge = getFileTypeBadge(ext);
-            return (
-              <span
-                key={ext}
-                className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-md border ${badge.bg}`}
-              >
-                {badge.label}
-              </span>
-            );
-          })}
+        {/* Clean Monochrome Extension Chips */}
+        <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
+          {SUPPORTED_EXTENSIONS.map((ext) => (
+            <span
+              key={ext}
+              className="text-[10px] font-medium uppercase tracking-wide px-2 py-0.5 rounded bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400"
+            >
+              {ext.toUpperCase()}
+            </span>
+          ))}
         </div>
 
         <input
@@ -274,35 +288,37 @@ export const DocumentUploader: React.FC<DocumentUploaderProps> = ({
         />
       </div>
 
-      {/* Upload Queue Section */}
+      {/* Minimal Queue Panel */}
       {queue.length > 0 && (
-        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 space-y-4 shadow-xl">
-          <div className="flex items-center justify-between">
+        <div className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-200 uppercase tracking-wider">
-                Upload & Processing Queue ({queue.length})
+              <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                Queue ({queue.length})
               </span>
               {completedCount > 0 && (
-                <span className="text-xs text-emerald-400 font-semibold">
-                  • {completedCount} indexed
+                <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
+                  · {completedCount} indexed
                 </span>
               )}
             </div>
 
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={() => setQueue([])}
                 disabled={isProcessingQueue}
-                className="text-xs text-slate-400 hover:text-slate-200 px-3 py-1.5 rounded-lg hover:bg-slate-800 transition-colors disabled:opacity-50"
+                className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 px-2.5 py-1 rounded-lg hover:bg-slate-200/70 dark:hover:bg-slate-800/80 transition-colors disabled:opacity-50 cursor-pointer"
               >
-                Clear Queue
+                Clear
               </button>
 
               {pendingCount > 0 && (
                 <button
+                  type="button"
                   onClick={startUploadAndIngestion}
                   disabled={isProcessingQueue}
-                  className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-bold py-1.5 px-4 rounded-xl shadow-lg shadow-blue-600/30 transition-all disabled:opacity-50 active:scale-98"
+                  className="h-8 px-3.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white dark:bg-slate-100 dark:hover:bg-white dark:text-slate-950 text-xs font-medium inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   {isProcessingQueue ? (
                     <>
@@ -311,7 +327,7 @@ export const DocumentUploader: React.FC<DocumentUploaderProps> = ({
                     </>
                   ) : (
                     <>
-                      <CdnIcon icon="solar:stars-minimalistic-bold-duotone" className="w-3.5 h-3.5" />
+                      <CdnIcon icon="solar:upload-minimalistic-linear" className="w-3.5 h-3.5" />
                       Upload & Ingest ({pendingCount})
                     </>
                   )}
@@ -320,35 +336,34 @@ export const DocumentUploader: React.FC<DocumentUploaderProps> = ({
             </div>
           </div>
 
-          {/* Queue Items List */}
-          <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+          <div className="space-y-2 max-h-64 overflow-y-auto overscroll-contain pr-0.5">
             {queue.map((item) => {
               const badge = getFileTypeBadge(item.type);
               return (
                 <div
                   key={item.id}
-                  className="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3.5 space-y-2 transition-all"
+                  className="bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800/80 rounded-lg p-3 space-y-2"
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      {getFileIcon(item.name)}
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {renderFileIcon(item.name, 'w-4.5 h-4.5 flex-shrink-0')}
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-semibold text-slate-100 truncate">
+                          <span className="text-xs font-medium text-slate-900 dark:text-slate-100 truncate">
                             {item.name}
                           </span>
-                          <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded border ${badge.bg}`}>
+                          <span className={`text-[9px] font-semibold px-1.5 py-0.5 rounded border ${badge.bg}`}>
                             {badge.label}
                           </span>
                         </div>
-                        <span className="text-[11px] text-slate-400 block">
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
                           {formatBytes(item.size)}
                           {item.totalChunks !== undefined && (
-                            <span className="text-slate-300 font-medium ml-2">
-                              • {item.totalChunks} chunks vectorized
+                            <span className="text-slate-700 dark:text-slate-300 ml-1.5">
+                              · {item.totalChunks} chunks
                             </span>
                           )}
-                          {item.pageCount ? ` • ${item.pageCount} units` : ''}
+                          {item.pageCount ? ` · ${item.pageCount} units` : ''}
                         </span>
                       </div>
                     </div>
@@ -358,8 +373,9 @@ export const DocumentUploader: React.FC<DocumentUploaderProps> = ({
 
                       {!isProcessingQueue && (item.status === 'pending' || item.status === 'failed') && (
                         <button
+                          type="button"
                           onClick={() => removeQueueItem(item.id)}
-                          className="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-slate-800 transition-colors"
+                          className="p-1 rounded text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                           title="Remove file"
                         >
                           <CdnIcon icon="solar:trash-bin-trash-linear" className="w-3.5 h-3.5" />
@@ -368,7 +384,6 @@ export const DocumentUploader: React.FC<DocumentUploaderProps> = ({
                     </div>
                   </div>
 
-                  {/* Processing Animation — replaces plain progress bar for active/completed/failed items */}
                   <DocumentProcessingAnimation item={item} />
                 </div>
               );

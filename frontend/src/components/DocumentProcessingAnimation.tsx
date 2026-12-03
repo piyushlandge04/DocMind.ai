@@ -3,250 +3,324 @@ import { CdnIcon } from './CdnIcon';
 import { renderFileIcon } from '../utils/fileIcon';
 import type { UploadQueueItem } from './DocumentUploader';
 
-// ── File icon (shared CDN file-type icon helper) ──────────────────────────────
 function FileIcon({ filename, className }: { filename: string; className?: string }) {
   return <>{renderFileIcon(filename, className ?? 'w-4 h-4')}</>;
 }
 
-// ── Stage types ───────────────────────────────────────────────────────────────
 type StageStatus = 'waiting' | 'active' | 'done' | 'error';
 
 interface Stage {
   key: string;
   label: string;
+  subtitle: string;
   icon: React.ReactNode;
-  activeStatuses: UploadQueueItem['status'][];
-  completedAfter: UploadQueueItem['status'][];
 }
 
 const STAGES: Stage[] = [
-  { key: 'upload', label: 'Upload', icon: <CdnIcon icon="solar:cloud-upload-bold-duotone" className="w-3.5 h-3.5" />, activeStatuses: ['uploading'],  completedAfter: ['uploaded', 'processing', 'completed'] },
-  { key: 'parse',  label: 'Parse',  icon: <CdnIcon icon="solar:document-text-bold-duotone" className="w-3.5 h-3.5" />, activeStatuses: ['uploaded'],   completedAfter: ['processing', 'completed'] },
-  { key: 'chunk',  label: 'Chunk',  icon: <CdnIcon icon="solar:layers-bold-duotone" className="w-3.5 h-3.5" />, activeStatuses: ['processing'], completedAfter: ['completed'] },
-  { key: 'embed',  label: 'Embed',  icon: <CdnIcon icon="solar:cpu-bolt-bold-duotone" className="w-3.5 h-3.5" />, activeStatuses: ['processing'], completedAfter: ['completed'] },
-  { key: 'index',  label: 'Index',  icon: <CdnIcon icon="solar:database-bold-duotone" className="w-3.5 h-3.5" />, activeStatuses: ['processing'], completedAfter: ['completed'] },
-  { key: 'ready',  label: 'Ready',  icon: <CdnIcon icon="solar:bolt-bold-duotone" className="w-3.5 h-3.5" />, activeStatuses: [],             completedAfter: ['completed'] },
+  {
+    key: 'upload',
+    label: 'Upload',
+    subtitle: 'Transferring file safely to workspace…',
+    icon: <CdnIcon icon="solar:cloud-upload-bold-duotone" className="w-3.5 h-3.5" />,
+  },
+  {
+    key: 'parse',
+    label: 'Parse',
+    subtitle: 'Extracting document pages & schema…',
+    icon: <CdnIcon icon="solar:document-text-bold-duotone" className="w-3.5 h-3.5" />,
+  },
+  {
+    key: 'chunk',
+    label: 'Chunk',
+    subtitle: 'Splitting semantic windows with overlap…',
+    icon: <CdnIcon icon="solar:layers-bold-duotone" className="w-3.5 h-3.5" />,
+  },
+  {
+    key: 'embed',
+    label: 'Embed',
+    subtitle: 'Encoding 1024-D BGE-M3 dense vectors…',
+    icon: <CdnIcon icon="solar:cpu-bolt-bold-duotone" className="w-3.5 h-3.5" />,
+  },
+  {
+    key: 'index',
+    label: 'Index',
+    subtitle: 'Upserting HNSW vectors into Qdrant…',
+    icon: <CdnIcon icon="solar:database-bold-duotone" className="w-3.5 h-3.5" />,
+  },
+  {
+    key: 'ready',
+    label: 'Ready',
+    subtitle: 'Document indexed & ready for queries',
+    icon: <CdnIcon icon="solar:bolt-bold-duotone" className="w-3.5 h-3.5" />,
+  },
 ];
 
+function getActiveIndex(status: UploadQueueItem['status'], procPhase: number): number {
+  switch (status) {
+    case 'uploading':
+      return 0;
+    case 'uploaded':
+      return 1;
+    case 'processing':
+      return Math.min(4, 2 + procPhase);
+    case 'completed':
+      return 6;
+    default:
+      return -1;
+  }
+}
+
 function resolveStage(
-  stage: Stage,
-  status: UploadQueueItem['status'],
-  failed: boolean,
   idx: number,
+  status: UploadQueueItem['status'],
+  procPhase: number,
 ): StageStatus {
-  if (failed) {
+  if (status === 'failed') {
     if (idx <= 1) return 'done';
     if (idx <= 4) return 'error';
     return 'waiting';
   }
-  if (stage.completedAfter.includes(status)) return 'done';
-  if (stage.activeStatuses.includes(status)) return 'active';
-  if (status === 'processing' && ['chunk', 'embed', 'index'].includes(stage.key)) return 'active';
+  if (status === 'completed') return 'done';
+
+  const activeIdx = getActiveIndex(status, procPhase);
+  if (idx < activeIdx) return 'done';
+  if (idx === activeIdx) return 'active';
   return 'waiting';
 }
 
-// ── CSS injection (runs once, respects prefers-reduced-motion) ─────────────────
-const STYLE_ID = 'docmind-anim-styles';
+const STYLE_ID = 'docmind-anim-styles-v2';
 function injectStyles() {
   if (document.getElementById(STYLE_ID)) return;
   const s = document.createElement('style');
   s.id = STYLE_ID;
   s.textContent = `
-    @keyframes dmTravel {
-      0%  { transform:translateY(-16px) scale(.9); opacity:0 }
-      20% { transform:translateY(0) scale(1.03);   opacity:1 }
-      80% { transform:translateY(0) scale(1);      opacity:1 }
-      100%{ transform:translateY(6px) scale(.97);  opacity:0 }
+    @keyframes dmBeamSweep {
+      0% { transform: translateX(-100%); opacity: 0.25; }
+      50% { opacity: 1; }
+      100% { transform: translateX(220%); opacity: 0.25; }
     }
-    @keyframes dmGlow {
-      0%,100%{ box-shadow:0 0 0 0 rgba(99,102,241,0) }
-      50%    { box-shadow:0 0 14px 3px rgba(99,102,241,.3) }
+    @keyframes dmTopScan {
+      0% { transform: translateX(-60%); }
+      100% { transform: translateX(160%); }
     }
-    @keyframes dmPulse  { 0%,100%{opacity:1}  50%{opacity:.5} }
-    @keyframes dmPop    { 0%{transform:scale(.7);opacity:0} 60%{transform:scale(1.12);opacity:1} 100%{transform:scale(1);opacity:1} }
-    @keyframes dmTrail  { from{opacity:.6} to{opacity:0} }
-    @keyframes dmBounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-3px)} }
-    @media (prefers-reduced-motion:reduce){
-      .dm-travel,.dm-glow,.dm-trail,.dm-pulse,.dm-pop,.dm-d1,.dm-d2,.dm-d3{animation:none!important}
+    @keyframes dmOrbitSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
     }
-    .dm-travel{ animation:dmTravel 1.3s cubic-bezier(.4,0,.2,1) forwards }
-    .dm-glow  { animation:dmGlow 1.6s ease-in-out infinite }
-    .dm-trail { animation:dmTrail .6s ease-out forwards }
-    .dm-pulse { animation:dmPulse 1.2s ease-in-out infinite }
-    .dm-pop   { animation:dmPop .4s cubic-bezier(.34,1.56,.64,1) forwards }
-    .dm-d1{ animation:dmBounce 1s .00s infinite }
-    .dm-d2{ animation:dmBounce 1s .18s infinite }
-    .dm-d3{ animation:dmBounce 1s .36s infinite }
+    @keyframes dmNodeGlow {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.35), 0 0 12px 1px rgba(99, 102, 241, 0.28);
+        transform: scale(1);
+      }
+      50% {
+        box-shadow: 0 0 0 5px rgba(59, 130, 246, 0.08), 0 0 20px 4px rgba(56, 189, 248, 0.45);
+        transform: scale(1.08);
+      }
+    }
+    @keyframes dmPopIn {
+      0% { transform: scale(0.65); opacity: 0; }
+      65% { transform: scale(1.14); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes dmSlideUp {
+      0% { transform: translateY(6px); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes dmReadyBurst {
+      0% { transform: scale(0.85); opacity: 0.7; }
+      100% { transform: scale(1.55); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .dm-beam, .dm-top-scan, .dm-orbit, .dm-node-glow, .dm-pop-in, .dm-slide-up, .dm-ready-burst {
+        animation: none !important;
+      }
+    }
+    .dm-beam { animation: dmBeamSweep 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .dm-top-scan { animation: dmTopScan 1.5s ease-in-out infinite; }
+    .dm-orbit { animation: dmOrbitSpin 1.6s linear infinite; }
+    .dm-node-glow { animation: dmNodeGlow 1.5s ease-in-out infinite; }
+    .dm-pop-in { animation: dmPopIn 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    .dm-slide-up { animation: dmSlideUp 0.32s ease-out forwards; }
+    .dm-ready-burst { animation: dmReadyBurst 0.9s ease-out forwards; }
   `;
   document.head.appendChild(s);
 }
 
-// ── Travelling document chip ──────────────────────────────────────────────────
-function TravelDoc({ item, visible }: { item: UploadQueueItem; visible: boolean }) {
-  if (!visible) return null;
-  return (
-    <div className="flex flex-col items-center gap-0.5 my-1 select-none pointer-events-none">
-      <div
-        className="dm-trail w-0.5 h-4 rounded-full"
-        style={{ background: 'linear-gradient(to bottom,rgba(99,102,241,.5),transparent)' }}
-      />
-      <div
-        className="dm-travel dm-glow flex items-center gap-2 px-3 py-1.5 rounded-xl border border-indigo-500/40 bg-slate-900 shadow-md"
-        style={{ maxWidth: 200 }}
-      >
-        <FileIcon filename={item.name} className="w-3.5 h-3.5 flex-shrink-0" />
-        <span className="text-[11px] font-semibold text-slate-100 truncate">{item.name}</span>
-      </div>
-      <div className="flex flex-col items-center mt-0.5 gap-0.5">
-        <div className="w-0.5 h-3 bg-slate-700 rounded-full" />
-        <div
-          className="w-0 h-0"
-          style={{ borderLeft:'3px solid transparent', borderRight:'3px solid transparent', borderTop:'4px solid #334155' }}
-        />
-      </div>
-    </div>
-  );
-}
-
-// ── Main export ───────────────────────────────────────────────────────────────
 export interface DocumentProcessingAnimationProps {
   item: UploadQueueItem;
 }
 
 export const DocumentProcessingAnimation: React.FC<DocumentProcessingAnimationProps> = ({ item }) => {
-  const [showTravel, setShowTravel] = useState(false);
-  const prevRef = useRef<UploadQueueItem['status']>('pending');
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => { injectStyles(); }, []);
+  const [procPhase, setProcPhase] = useState(0);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    const curr = item.status;
-    if (prevRef.current !== curr && curr !== 'pending' && curr !== 'failed') {
-      setShowTravel(true);
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => setShowTravel(false), 1400);
+    injectStyles();
+  }, []);
+
+  // Dynamically advance through Chunk (0) -> Embed (1) -> Index (2) while backend processes
+  useEffect(() => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
     }
-    prevRef.current = curr;
-    return () => { if (timer.current) clearTimeout(timer.current); };
+
+    if (item.status === 'processing') {
+      setProcPhase(0);
+      timerRef.current = setInterval(() => {
+        setProcPhase((prev) => (prev + 1) % 3);
+      }, 650);
+    } else {
+      setProcPhase(0);
+    }
+
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
   }, [item.status]);
 
   if (item.status === 'pending') return null;
 
-  const failed    = item.status === 'failed';
+  const failed = item.status === 'failed';
   const completed = item.status === 'completed';
-  const isActive  = ['uploading', 'uploaded', 'processing'].includes(item.status);
+  const isActive = ['uploading', 'uploaded', 'processing'].includes(item.status);
+  const activeStageIdx = getActiveIndex(item.status, procPhase);
+  const activeStage = activeStageIdx >= 0 && activeStageIdx < STAGES.length ? STAGES[activeStageIdx] : null;
+  const progressPct = completed
+    ? 100
+    : failed
+    ? 50
+    : Math.min(92, Math.max(12, ((activeStageIdx + 1) / STAGES.length) * 100));
 
   return (
     <div
-      className="mt-2.5 rounded-xl border border-slate-800/80 bg-slate-950/60 p-3.5 space-y-3 overflow-hidden"
+      className="relative mt-2 rounded-xl border border-slate-200 dark:border-slate-800/90 bg-slate-50/90 dark:bg-[#080d18] p-3.5 space-y-3 overflow-hidden"
       role="status"
       aria-label={`Processing ${item.name}: ${item.status}`}
     >
-      {/* Top Travel / Notice Zone */}
-      <div className="flex flex-col items-center justify-center min-h-[38px]">
-        <TravelDoc item={item} visible={showTravel} />
+      {/* Animated Top Edge Energy Bar when Active */}
+      {isActive && (
+        <div className="absolute top-0 inset-x-0 h-[2px] bg-slate-200 dark:bg-slate-900 overflow-hidden">
+          <div className="dm-top-scan h-full w-2/5 bg-gradient-to-r from-transparent via-cyan-500 dark:via-cyan-400 to-indigo-500" />
+        </div>
+      )}
+      {completed && (
+        <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-emerald-500/40 via-emerald-500 dark:via-emerald-400 to-teal-400/40" />
+      )}
 
-        {completed && !showTravel && (
-          <div className="dm-pop flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/25">
-            <CdnIcon icon="solar:check-circle-bold" className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
-            <span className="text-[11px] font-semibold text-emerald-400">Document indexed & ready</span>
+      {/* Status Header Banner */}
+      <div className="flex items-center justify-between gap-3">
+        {completed && (
+          <div className="dm-slide-up flex items-center gap-2">
+            <div className="relative flex items-center justify-center">
+              <span className="dm-ready-burst absolute inset-0 rounded-full bg-emerald-400/40" />
+              <CdnIcon icon="solar:check-circle-bold" className="w-4 h-4 text-emerald-600 dark:text-emerald-400 relative z-10" />
+            </div>
+            <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+              Document indexed & ready
+            </span>
           </div>
         )}
 
-        {failed && !showTravel && (
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-rose-500/10 border border-rose-500/25">
-            <CdnIcon icon="solar:danger-circle-bold" className="w-3.5 h-3.5 text-rose-400 flex-shrink-0" />
-            <span className="text-[11px] font-semibold text-rose-400">Unable to process document</span>
+        {failed && (
+          <div className="flex items-center gap-2">
+            <CdnIcon icon="solar:danger-circle-bold" className="w-4 h-4 text-rose-500 dark:text-rose-400 flex-shrink-0" />
+            <span className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+              {item.errorMessage || 'Unable to process document'}
+            </span>
           </div>
         )}
 
-        {isActive && !showTravel && (
-          <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
-            <CdnIcon icon="solar:refresh-circle-linear" className="w-3.5 h-3.5 animate-spin text-blue-400 flex-shrink-0" />
-            <span className="font-medium">Processing document…</span>
+        {isActive && activeStage && (
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 text-blue-700 dark:text-blue-300 flex-shrink-0">
+              <FileIcon filename={item.name} className="w-3.5 h-3.5" />
+              <span className="text-[10px] font-semibold uppercase tracking-wider">
+                {activeStage.label}
+              </span>
+            </div>
+            <span className="text-[11px] text-slate-600 dark:text-slate-300 font-medium truncate">
+              {activeStage.subtitle}
+            </span>
           </div>
         )}
+
+        <span className="text-[10px] font-mono font-semibold text-slate-400 dark:text-slate-500 flex-shrink-0">
+          {Math.round(progressPct)}%
+        </span>
       </div>
 
-      {/* ── Horizontal Pipeline Steps Tracker ─────────────────────── */}
+      {/* Horizontal 6-Stage Pipeline Tracker */}
       <div className="w-full pt-1">
         <div className="flex items-center justify-between relative">
           {STAGES.map((stage, idx) => {
-            const status = resolveStage(stage, item.status, failed, idx);
+            const status = resolveStage(idx, item.status, procPhase);
             const isDone = status === 'done';
             const isStageActive = status === 'active';
             const isError = status === 'error';
-            const isWaiting = status === 'waiting';
             const isLast = idx === STAGES.length - 1;
 
             return (
               <React.Fragment key={stage.key}>
-                {/* Step Item */}
-                <div className="flex flex-col items-center gap-1.5 z-10 min-w-[48px]">
-                  {/* Step Circle Icon */}
-                  <div className="w-7 h-7 flex items-center justify-center">
+                {/* Stage Node */}
+                <div className="flex flex-col items-center gap-1.5 z-10 min-w-[44px]">
+                  <div className="relative w-7 h-7 flex items-center justify-center">
+                    {isStageActive && (
+                      <span
+                        className="dm-orbit absolute -inset-0.5 rounded-full border border-dashed border-cyan-500/80 dark:border-cyan-400/70"
+                        aria-hidden="true"
+                      />
+                    )}
+
                     {isDone && (
-                      <div className="dm-pop w-6 h-6 rounded-full bg-emerald-500/15 border border-emerald-500/50 flex items-center justify-center text-emerald-400 shadow-xs">
+                      <div className="dm-pop-in w-6 h-6 rounded-full bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/60 dark:border-emerald-400/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shadow-xs shadow-emerald-500/20">
                         <CdnIcon icon="solar:check-bold" className="w-3.5 h-3.5" />
                       </div>
                     )}
+
                     {isStageActive && (
-                      <div className="dm-pulse w-6 h-6 rounded-full bg-blue-500/20 border border-blue-500/50 flex items-center justify-center text-blue-400 shadow-xs shadow-blue-500/20">
+                      <div className="dm-node-glow w-6 h-6 rounded-full bg-blue-50 dark:bg-gradient-to-br dark:from-blue-500/30 dark:to-indigo-500/30 border border-blue-500 dark:border-blue-400 flex items-center justify-center text-blue-600 dark:text-cyan-300">
                         {stage.icon}
                       </div>
                     )}
+
                     {isError && (
-                      <div className="w-6 h-6 rounded-full bg-rose-500/20 border border-rose-500/50 flex items-center justify-center text-rose-400">
+                      <div className="w-6 h-6 rounded-full bg-rose-50 dark:bg-rose-500/20 border border-rose-400 dark:border-rose-500/60 flex items-center justify-center text-rose-600 dark:text-rose-400">
                         <CdnIcon icon="solar:danger-circle-bold" className="w-3.5 h-3.5" />
                       </div>
                     )}
-                    {isWaiting && (
-                      <div className="w-6 h-6 rounded-full border border-slate-800 bg-slate-900/80 flex items-center justify-center text-slate-600">
+
+                    {status === 'waiting' && (
+                      <div className="w-6 h-6 rounded-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 flex items-center justify-center text-slate-400 dark:text-slate-600">
                         {stage.icon}
                       </div>
                     )}
                   </div>
 
-                  {/* Step Label */}
-                  <div className="flex flex-col items-center">
-                    <span
-                      className={`text-[10px] font-semibold tracking-tight transition-colors ${
-                        isDone
-                          ? 'text-emerald-400'
-                          : isStageActive
-                          ? 'text-blue-300'
-                          : isError
-                          ? 'text-rose-400'
-                          : 'text-slate-500'
-                      }`}
-                    >
-                      {stage.label}
-                    </span>
-
-                    {/* Micro pulsating dots for active stage */}
-                    {isStageActive && (
-                      <div className="flex items-center gap-0.5 mt-0.5">
-                        <span className="dm-d1 w-1 h-1 rounded-full bg-blue-400 inline-block" />
-                        <span className="dm-d2 w-1 h-1 rounded-full bg-blue-400 inline-block" />
-                        <span className="dm-d3 w-1 h-1 rounded-full bg-blue-400 inline-block" />
-                      </div>
-                    )}
-                  </div>
+                  <span
+                    className={`text-[10px] font-semibold tracking-tight transition-colors ${
+                      isDone
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : isStageActive
+                        ? 'text-blue-600 dark:text-cyan-300'
+                        : isError
+                        ? 'text-rose-600 dark:text-rose-400'
+                        : 'text-slate-400 dark:text-slate-500'
+                    }`}
+                  >
+                    {stage.label}
+                  </span>
                 </div>
 
-                {/* Horizontal Connector Line Between Steps */}
+                {/* Animated Connector Track */}
                 {!isLast && (
-                  <div className="flex-1 h-0.5 mx-1 -mt-5 rounded-full overflow-hidden bg-slate-800 relative">
-                    <div
-                      className={`h-full transition-all duration-500 ${
-                        isDone
-                          ? 'bg-emerald-500/60 w-full'
-                          : isStageActive
-                          ? 'bg-gradient-to-r from-blue-500/60 to-slate-800 w-full'
-                          : 'w-0'
-                      }`}
-                    />
+                  <div className="flex-1 h-[2px] mx-1 -mt-5 rounded-full overflow-hidden bg-slate-200 dark:bg-slate-800/90 relative">
+                    {isDone && (
+                      <div className="h-full w-full bg-gradient-to-r from-emerald-500/70 to-emerald-400/80 transition-all duration-300" />
+                    )}
+                    {isStageActive && (
+                      <div className="dm-beam h-full w-1/2 bg-gradient-to-r from-transparent via-cyan-500 dark:via-cyan-400 to-blue-500 rounded-full" />
+                    )}
                   </div>
                 )}
               </React.Fragment>
@@ -255,19 +329,26 @@ export const DocumentProcessingAnimation: React.FC<DocumentProcessingAnimationPr
         </div>
       </div>
 
-      {/* Completion Details Metadata */}
+      {/* Completion Vectorization Pills */}
       {completed && (item.totalChunks !== undefined || item.pageCount) && (
-        <div className="pt-2 border-t border-slate-800/60 flex items-center justify-center gap-2 flex-wrap">
-          {item.totalChunks !== undefined && (
-            <span className="text-[10px] px-2 py-0.5 rounded-md bg-indigo-500/10 border border-indigo-500/25 text-indigo-400 font-semibold">
-              {item.totalChunks} chunks vectorized
-            </span>
-          )}
-          {item.pageCount ? (
-            <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-slate-400 font-medium">
-              {item.pageCount} pages / units
-            </span>
-          ) : null}
+        <div className="dm-slide-up pt-2 border-t border-slate-200/80 dark:border-slate-800/60 flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap">
+            {item.totalChunks !== undefined && (
+              <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/30 text-indigo-700 dark:text-indigo-300 font-semibold">
+                <CdnIcon icon="solar:layers-bold-duotone" className="w-3 h-3" />
+                {item.totalChunks} chunks vectorized
+              </span>
+            )}
+            {item.pageCount ? (
+              <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-md bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 font-medium">
+                <CdnIcon icon="solar:document-text-linear" className="w-3 h-3 text-slate-400" />
+                {item.pageCount} pages / units
+              </span>
+            ) : null}
+          </div>
+          <span className="text-[10px] text-emerald-600 dark:text-emerald-400/80 font-medium">
+            Ready in Qdrant
+          </span>
         </div>
       )}
     </div>

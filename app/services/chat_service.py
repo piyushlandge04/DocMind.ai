@@ -155,6 +155,33 @@ class ChatService(BaseService):
         self.db.add(user_msg)
         await self.db.commit()
 
+        # Guard: if caller explicitly passed an empty document_ids list, check if user has any files
+        if request.document_ids is not None and len(request.document_ids) == 0:
+            has_docs_res = await self.db.execute(
+                select(Document.id)
+                .where(
+                    Document.status == DocumentStatus.COMPLETED,
+                    Document.user_id == user.id,
+                )
+                .limit(1)
+            )
+            has_uploaded_file = has_docs_res.scalars().first() is not None
+            guard_answer = "Please select your file." if has_uploaded_file else "Please upload your file."
+            assistant_msg = Message(
+                conversation_id=conversation.id,
+                role=MessageRole.ASSISTANT,
+                content=guard_answer,
+                token_count=0,
+            )
+            self.db.add(assistant_msg)
+            await self.db.commit()
+            await self.db.refresh(assistant_msg)
+            return ChatResponse(
+                conversation_id=conversation.id,
+                answer=guard_answer,
+                sources=[],
+            )
+
         # 4. Identify Available Uploaded Documents belonging strictly to this user
         doc_query = select(Document).where(
             Document.status == DocumentStatus.COMPLETED,
@@ -316,10 +343,13 @@ class ChatService(BaseService):
                 conversation_history=history,
             )
 
-        # 9. Format All Source Citations for Response
-        sources: List[ChatSourceItem] = list(structured_sources)
-        for chunk in retrieval_chunks:
-            sources.append(
+        # 9. Format & Deduplicate Source Citations (omit sources if info was not found)
+        answer_lower = llm_response.answer.strip().lower()
+        is_not_found = answer_lower.startswith("i could not find this information in the provided document")
+        sources: List[ChatSourceItem] = []
+        if not is_not_found:
+            seen_sources: Dict[tuple, ChatSourceItem] = {}
+            for item in list(structured_sources) + [
                 ChatSourceItem(
                     document_id=chunk.document_id,
                     filename=chunk.filename,
@@ -329,7 +359,13 @@ class ChatService(BaseService):
                     slide=chunk.slide,
                     score=round(chunk.score, 4),
                 )
-            )
+                for chunk in retrieval_chunks
+            ]:
+                key = (item.document_id, item.filename, item.page, item.sheet, item.row, item.slide)
+                existing = seen_sources.get(key)
+                if not existing or (item.score or 0.0) > (existing.score or 0.0):
+                    seen_sources[key] = item
+            sources = list(seen_sources.values())
 
         # 10. Save Assistant Message & Citations
         assistant_msg = Message(

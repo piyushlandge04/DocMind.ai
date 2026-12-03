@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="dm-favicon-grad" x1="6" y1="5" x2="26" y2="27" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60A5FA" />
+      <stop offset="55%" stop-color="#818CF8" />
+      <stop offset="100%" stop-color="#22D3EE" />
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="8" fill="#090D16" />
+  <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="7.25" stroke="#1E293B" stroke-width="1.5" />
+  <path
+    d="M17.5 6.5H11C9.61929 6.5 8.5 7.61929 8.5 9V23C8.5 24.3807 9.61929 25.5 11 25.5H21C22.3807 25.5 23.5 24.3807 23.5 23V15.5"
+    stroke="url(#dm-favicon-grad)"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M12.5 15.5H16.5M12.5 19.5H18.5"
+    stroke="#E2E8F0"
+    stroke-width="1.9"
+    stroke-linecap="round"
+  />
+  <path
+    d="M22.5 6L23.45 8.55L26 9.5L23.45 10.45L22.5 13L21.55 10.45L19 9.5L21.55 8.55L22.5 6Z"
+    fill="url(#dm-favicon-grad)"
+  />
+</svg>

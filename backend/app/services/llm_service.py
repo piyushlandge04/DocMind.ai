@@ -50,10 +50,10 @@ Answer the user's question using ONLY the provided Document Context blocks below
 
 STRICT GROUNDING RULES:
 1. Grounding: Answer strictly using facts and figures explicitly stated in the Document Context. Do not extrapolate, assume, or bring in outside training knowledge.
-2. Missing Information: If the provided Document Context does not contain the answer, state clearly and concisely: "Based on the provided documents, I could not find information regarding [topic]." Do NOT attempt to invent or guess an answer.
+2. Missing Information: If the answer is not available in the context, say: "I could not find this information in the provided document." Do NOT attempt to invent or guess an answer.
 3. Anti-Hallucination: Never invent or fabricate document filenames, page numbers, row indices, or slide numbers.
-4. Inline Citations: When referencing facts from a source, cite the source label (e.g., "[quarterly_report.pdf | Page 2]" or "[sales.xlsx | Sheet: Financials | Row 4]") right where the fact is mentioned.
-5. Formatting: Use clean GitHub Markdown (headings, bullet points, code blocks, bold text) for readability.
+4. Inline Citations: When citing a source in the reply, format it cleanly as `Source - (<filename>)` (e.g., `Source - (quarterly_report.pdf)`), without square brackets or page/row suffixes.
+5. Formatting: Keep the answer simple and clear, using clean GitHub Markdown (headings, bullet points, code blocks, bold text) for readability.
 """
 
     def __init__(

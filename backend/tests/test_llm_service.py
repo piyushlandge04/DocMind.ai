@@ -64,6 +64,7 @@ async def test_generate_answer_grounded_response():
         )
 
         assert "Refunds are issued within 14 business days" in response.answer
+        assert "Source - (terms.pdf)" in response.answer
         assert len(response.citations) == 1
         cit = response.citations[0]
         assert cit.filename == "terms.pdf"

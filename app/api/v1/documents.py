@@ -137,5 +137,12 @@ async def delete_document(
     # Remove stored physical file
     service.storage_service.delete_file(doc.storage_path)
 
+    # Remove vector embeddings from Qdrant
+    try:
+        from app.services.vector_store import VectorStoreService
+        await VectorStoreService().delete_document_vectors(str(document_id))
+    except Exception as exc:
+        logger.warning(f"Could not purge Qdrant vectors for document '{document_id}': {exc}")
+
     # Delete relational record (cascades to document_chunks)
     await service.document_repo.delete(doc)

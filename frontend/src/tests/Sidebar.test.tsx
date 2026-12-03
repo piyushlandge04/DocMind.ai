@@ -85,4 +85,61 @@ describe('Sidebar Component', () => {
     fireEvent.click(threadBtn);
     expect(onSelectConversation).toHaveBeenCalledWith('conv-2');
   });
+
+  it('handles deleting a document from the active context list', () => {
+    const onSelectConversation = vi.fn();
+    const onNewChat = vi.fn();
+    const onToggleDocFilter = vi.fn();
+    const onDeleteDocument = vi.fn();
+
+    render(
+      <AuthProvider>
+        <Sidebar
+          conversations={mockConversations}
+          currentConversationId="conv-1"
+          onSelectConversation={onSelectConversation}
+          onNewChat={onNewChat}
+          documents={mockDocuments}
+          selectedDocIds={[]}
+          onToggleDocFilter={onToggleDocFilter}
+          onDeleteDocument={onDeleteDocument}
+        />
+      </AuthProvider>
+    );
+
+    const deleteBtn = screen.getByRole('button', { name: /Delete sales\.xlsx/i });
+    fireEvent.click(deleteBtn);
+    expect(onDeleteDocument).toHaveBeenCalledWith('doc-1');
+    expect(onToggleDocFilter).not.toHaveBeenCalled();
+  });
+
+  it('supports collapsing/expanding the sidebar and toggling select all', () => {
+    const onSelectAllDocs = vi.fn();
+    const onClearDocFilters = vi.fn();
+
+    render(
+      <AuthProvider>
+        <Sidebar
+          conversations={mockConversations}
+          currentConversationId="conv-1"
+          onSelectConversation={vi.fn()}
+          onNewChat={vi.fn()}
+          documents={mockDocuments}
+          selectedDocIds={[]}
+          onToggleDocFilter={vi.fn()}
+          onSelectAllDocs={onSelectAllDocs}
+          onClearDocFilters={onClearDocFilters}
+        />
+      </AuthProvider>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Select all/i }));
+    expect(onSelectAllDocs).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /Collapse sidebar/i }));
+    expect(screen.getByRole('button', { name: /Expand sidebar/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Expand sidebar/i }));
+    expect(screen.getByText('Files')).toBeInTheDocument();
+  });
 });

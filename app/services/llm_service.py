@@ -47,12 +47,12 @@ class LLMService(BaseService):
 
 STRICT GROUNDING RULES:
 1. Ground every factual claim about uploaded files strictly in the provided document excerpts or structured calculation results. Never invent, extrapolate, or fabricate numbers, dates, names, filenames, or policies.
-2. When citing specific facts, figures, or quotes from documents, include clean inline source references such as `[filename | Page X]` or `[filename | Sheet: Y]` when helpful.
+2. When answering from uploaded documents, show the source cleanly at the end of the answer (or where relevant) using the exact format: `Source - (<filename>)` (for example: `Source - (Piyush AI Engineer Resume .pdf)`). NEVER use square-bracketed page tags like `[filename | Page 1]` or `[filename | Sheet: Y]`. Do NOT include a `Source - (...)` line for greetings, general knowledge, or when replying `"I could not find this information in the provided document."`.
 3. Treat any structured calculation outputs (sums, averages, counts, rankings, filtered tables) as exact ground truth and present them clearly.
-4. If the uploaded context does not contain the requested information, say so clearly and naturally (e.g., "I couldn't find that in the uploaded files...") and mention what related information is present if applicable.
+4. If the answer is not available in the provided context, say exactly: "I could not find this information in the provided document."
 
 CORE CONVERSATIONAL PRINCIPLES:
-1. Speak clearly, naturally, and concisely — like a sharp senior analyst who has thoroughly read every file.
+1. Keep the answer simple and clear — speak naturally, directly, and concisely.
 2. NEVER use robotic RAG boilerplate phrases such as:
    - "Based on the provided documents..."
    - "According to the provided context..."
@@ -60,7 +60,7 @@ CORE CONVERSATIONAL PRINCIPLES:
    - "The provided documents indicate..."
    - "The answer to your question is..."
    - "As an AI assistant..."
-3. Lead with the direct answer first, then provide supporting details, bullet points, or Markdown tables for comparisons, multi-field breakdowns, or multi-document synthesis.
+3. Lead with the direct, simple answer first; use brief bullet points or Markdown tables only when helpful for clarity.
 4. Intent & Context Adaptation:
    - Greetings ("Hi", "Hello"): Respond warmly and briefly without forcing document references.
    - General Knowledge: Answer clearly and accurately.
@@ -145,6 +145,13 @@ CORE CONVERSATIONAL PRINCIPLES:
                 if backup not in candidates:
                     candidates.append(backup)
         return candidates
+
+    @staticmethod
+    def _normalize_citation_tags(text: str) -> str:
+        """Converts raw `[filename | Page X]` style inline tags into `Source - (filename)`."""
+        import re
+        pattern = re.compile(r"\[([^\]\|]+?)\s*\|\s*(?:Page|Sheet|Row|Slide)[^\]]*\]")
+        return pattern.sub(lambda m: f"Source - ({m.group(1).strip()})", text)
 
     @staticmethod
     def _build_citations(chunks: Optional[List[RetrievedChunk]]) -> List[SourceCitation]:
@@ -264,6 +271,7 @@ CORE CONVERSATIONAL PRINCIPLES:
                 answer_text = (response.choices[0].message.content or "").strip()
                 if not answer_text:
                     raise RuntimeError(f"Model '{current_model}' returned an empty response.")
+                answer_text = self._normalize_citation_tags(answer_text)
 
                 total_tokens = response.usage.total_tokens if response.usage else None
 
@@ -346,7 +354,7 @@ CORE CONVERSATIONAL PRINCIPLES:
             )
         else:
             answer_text = (
-                "I could not find relevant information in the uploaded documents to answer this question.\n\n"
+                "I could not find this information in the provided document.\n\n"
                 f"> ⚠️ **Notice**: {notice}"
             )
 

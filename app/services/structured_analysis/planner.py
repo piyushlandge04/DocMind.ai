@@ -1,7 +1,7 @@
 import json
 import logging
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set
 from openai import AsyncOpenAI
 from app.config.settings import settings
 from app.services.structured_analysis.models import (
@@ -46,6 +46,7 @@ class QueryPlanner:
         question: str,
         available_columns: List[str],
         conversation_history: Optional[List[Dict[str, str]]] = None,
+        numeric_columns: Optional[Set[str]] = None,
     ) -> StructuredAnalysisPlan:
         """
         Fast, zero-LLM-cost heuristic planner with fuzzy column mapping and follow-up support.
@@ -72,7 +73,7 @@ class QueryPlanner:
         top_n_match = re.search(r"\b(top|bottom|first|last)\s+(\d+)\b", q_lower)
 
         if is_second_highest:
-            target_col = cls._find_target_column(q_lower, cols, cols_norm) or cls._find_target_column(full_context_q, cols, cols_norm)
+            target_col = cls._find_target_column(q_lower, cols, cols_norm, prefer_numeric=True, numeric_columns=numeric_columns) or cls._find_target_column(full_context_q, cols, cols_norm, prefer_numeric=True, numeric_columns=numeric_columns)
             return StructuredAnalysisPlan(
                 operation=AnalysisOperation.TOP_N,
                 sort_column=target_col,
@@ -83,7 +84,7 @@ class QueryPlanner:
             )
 
         if is_third_highest:
-            target_col = cls._find_target_column(q_lower, cols, cols_norm) or cls._find_target_column(full_context_q, cols, cols_norm)
+            target_col = cls._find_target_column(q_lower, cols, cols_norm, prefer_numeric=True, numeric_columns=numeric_columns) or cls._find_target_column(full_context_q, cols, cols_norm, prefer_numeric=True, numeric_columns=numeric_columns)
             return StructuredAnalysisPlan(
                 operation=AnalysisOperation.TOP_N,
                 sort_column=target_col,
@@ -96,7 +97,7 @@ class QueryPlanner:
         if top_n_match:
             n_count = min(int(top_n_match.group(2)), 100)
             is_bot = "bottom" in top_n_match.group(1) or "last" in top_n_match.group(1)
-            target_col = cls._find_target_column(q_lower, cols, cols_norm) or cls._find_target_column(full_context_q, cols, cols_norm)
+            target_col = cls._find_target_column(q_lower, cols, cols_norm, prefer_numeric=True, numeric_columns=numeric_columns) or cls._find_target_column(full_context_q, cols, cols_norm, prefer_numeric=True, numeric_columns=numeric_columns)
             return StructuredAnalysisPlan(
                 operation=AnalysisOperation.TOP_N,
                 sort_column=target_col,
@@ -106,7 +107,7 @@ class QueryPlanner:
             )
 
         if is_highest or is_lowest:
-            target_col = cls._find_target_column(q_lower, cols, cols_norm)
+            target_col = cls._find_target_column(q_lower, cols, cols_norm, prefer_numeric=True, numeric_columns=numeric_columns)
             limit = 1 if any(w in q_lower for w in ["which", "who", "what person", "what customer", "single", "the highest", "the lowest"]) else 5
             return StructuredAnalysisPlan(
                 operation=AnalysisOperation.TOP_N,
@@ -118,7 +119,7 @@ class QueryPlanner:
 
         # 2. Check for Average / Mean
         if any(w in q_lower for w in ["average", "avg", "mean"]):
-            target_col = cls._find_target_column(q_lower, cols, cols_norm)
+            target_col = cls._find_target_column(q_lower, cols, cols_norm, prefer_numeric=True, numeric_columns=numeric_columns)
             filters = cls._extract_filters(q_lower, cols, cols_norm)
             return StructuredAnalysisPlan(
                 operation=AnalysisOperation.AGGREGATION,
@@ -129,7 +130,7 @@ class QueryPlanner:
 
         # 3. Check for Total / Sum
         if any(w in q_lower for w in ["total", "sum", "overall", "aggregate", "revenue"]):
-            target_col = cls._find_target_column(q_lower, cols, cols_norm)
+            target_col = cls._find_target_column(q_lower, cols, cols_norm, prefer_numeric=True, numeric_columns=numeric_columns)
             filters = cls._extract_filters(q_lower, cols, cols_norm)
             return StructuredAnalysisPlan(
                 operation=AnalysisOperation.AGGREGATION,
@@ -264,23 +265,53 @@ RULES:
         q_lower: str,
         cols: List[str],
         cols_norm: Dict[str, str],
+        prefer_numeric: bool = False,
+        numeric_columns: Optional[Set[str]] = None,
     ) -> Optional[str]:
-        """Finds target metric column in question using normalized matching and synonym mappings."""
-        # 1. Direct normalized match
-        for norm_col, orig_col in cols_norm.items():
-            if norm_col in _norm(q_lower):
-                return orig_col
+        """Finds target metric column using scored normalized matching, numeric preference, and synonym mappings."""
+        q_norm = _norm(q_lower)
+        candidates: List[tuple[Any, str]] = []
 
-        # 2. Check synonyms
-        for concept, syn_list in cls.SYNONYM_MAP.items():
-            if any(syn in q_lower or syn in _norm(q_lower) for syn in syn_list):
-                # Look if any column in dataset matches this concept
+        # Detect position of ranking/aggregation cue words so metrics mentioned after them score higher than subject nouns before them
+        cue_match = re.search(r"\b(highest|maximum|max|top|largest|lowest|minimum|min|smallest|average|avg|mean|total|sum|aggregate)\b", q_lower)
+        cue_pos = cue_match.start() if cue_match else -1
+
+        for norm_col, orig_col in cols_norm.items():
+            if not norm_col:
+                continue
+            word_pattern = rf"\b{re.escape(orig_col.lower())}\b"
+            word_hit = re.search(word_pattern, q_lower)
+            norm_hit = norm_col in q_norm if len(norm_col) >= 3 else bool(word_hit)
+            if not (word_hit or norm_hit):
+                continue
+
+            is_num = 1 if (prefer_numeric and numeric_columns and orig_col in numeric_columns) else 0
+            pos = word_hit.start() if word_hit else q_norm.find(norm_col)
+            after_cue = 1 if (cue_pos >= 0 and word_hit and word_hit.start() > cue_pos) else 0
+            is_exact_word = 1 if word_hit else 0
+            candidates.append(((is_num, after_cue, is_exact_word, len(norm_col), pos), orig_col))
+
+        if candidates:
+            candidates.sort(key=lambda item: item[0], reverse=True)
+            return candidates[0][1]
+
+        # 2. Check synonyms (also prioritizing numeric columns when prefer_numeric=True)
+        syn_matches: List[tuple[int, str]] = []
+        for _concept, syn_list in cls.SYNONYM_MAP.items():
+            if any(syn in q_lower or syn in q_norm for syn in syn_list):
                 for syn in syn_list:
                     if syn in cols_norm:
-                        return cols_norm[syn]
+                        orig = cols_norm[syn]
+                        is_num = 1 if (prefer_numeric and numeric_columns and orig in numeric_columns) else 0
+                        syn_matches.append((is_num, orig))
                 for norm_col, orig_col in cols_norm.items():
                     if any(syn in norm_col for syn in syn_list):
-                        return orig_col
+                        is_num = 1 if (prefer_numeric and numeric_columns and orig_col in numeric_columns) else 0
+                        syn_matches.append((is_num, orig_col))
+
+        if syn_matches:
+            syn_matches.sort(key=lambda item: item[0], reverse=True)
+            return syn_matches[0][1]
 
         return None
 

@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { CdnIcon } from './CdnIcon';
-
-const BOT_ICON_URL = 'https://api.iconify.design/fluent-color/bot-sparkle-24.svg';
+import { DocMindLogo } from './DocMindLogo';
 import type { ChatMessage as ChatMessageType, ChatSource } from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
@@ -83,12 +82,12 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
       {!isUser && (
         <div className="flex-shrink-0 pt-1">
           {isError ? (
-            <div className="w-8 h-8 rounded-xl bg-rose-600/20 border border-rose-500/40 flex items-center justify-center text-rose-400 shadow-xs">
+            <div className="w-8 h-8 rounded-xl bg-rose-100 dark:bg-rose-600/20 border border-rose-200 dark:border-rose-500/40 flex items-center justify-center text-rose-600 dark:text-rose-400 shadow-xs">
               <CdnIcon icon="solar:danger-triangle-bold" className="w-4 h-4" />
             </div>
           ) : (
-            <div className="w-8 h-8 rounded-xl bg-slate-900/90 border border-slate-700/80 flex items-center justify-center shadow-md shadow-blue-500/10">
-              <img src={BOT_ICON_URL} alt="DocMind.AI" className="w-5 h-5 object-contain" />
+            <div className="w-8 h-8 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 flex items-center justify-center shadow-sm dark:shadow-md dark:shadow-blue-500/10">
+              <DocMindLogo className="w-4.5 h-4.5" />
             </div>
           )}
         </div>
@@ -98,21 +97,21 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
       <div
         className={`max-w-[85%] md:max-w-[80%] rounded-2xl p-4 md:p-5 shadow-xs transition-all ${
           isUser
-            ? 'bg-blue-600/15 border border-blue-500/30 text-slate-100 rounded-tr-xs'
+            ? 'bg-blue-50 dark:bg-blue-600/15 border border-blue-200 dark:border-blue-500/30 text-slate-900 dark:text-slate-100 rounded-tr-xs'
             : isError
-            ? 'bg-rose-950/20 border border-rose-500/30 text-slate-200 rounded-tl-xs'
-            : 'bg-slate-900/60 border border-slate-800/80 text-slate-200 rounded-tl-xs'
+            ? 'bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-500/30 text-slate-800 dark:text-slate-200 rounded-tl-xs'
+            : 'bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 text-slate-800 dark:text-slate-200 rounded-tl-xs'
         }`}
       >
         {/* Card Header (Meta & Actions) */}
         <div className="flex items-center justify-between gap-3 mb-2">
           <div className="flex items-center gap-2">
-            <span className={`text-xs font-bold ${isUser ? 'text-blue-300' : isError ? 'text-rose-300' : 'text-slate-200'}`}>
+            <span className={`text-xs font-bold ${isUser ? 'text-blue-700 dark:text-blue-300' : isError ? 'text-rose-600 dark:text-rose-300' : 'text-slate-900 dark:text-slate-200'}`}>
               {isUser ? 'You' : 'DocMind.AI'}
             </span>
-            <span className="text-[10px] text-slate-500 font-medium">{message.timestamp}</span>
+            <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium">{message.timestamp}</span>
             {isTyping && (
-              <span className="text-[10px] text-blue-400 font-medium animate-pulse">
+              <span className="text-[10px] text-blue-600 dark:text-blue-400 font-medium animate-pulse">
                 typing...
               </span>
             )}
@@ -125,10 +124,10 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
                   e.stopPropagation();
                   handleCopy();
                 }}
-                className="p-1 rounded-lg text-slate-500 hover:text-slate-200 hover:bg-slate-800 transition-colors cursor-pointer"
+                className="p-1 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 title="Copy response"
               >
-                {copied ? <CdnIcon icon="solar:check-read-linear" className="w-3.5 h-3.5 text-emerald-400" /> : <CdnIcon icon="solar:copy-linear" className="w-3.5 h-3.5" />}
+                {copied ? <CdnIcon icon="solar:check-read-linear" className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" /> : <CdnIcon icon="solar:copy-linear" className="w-3.5 h-3.5" />}
               </button>
             )}
             {isError && onRetry && (
@@ -137,7 +136,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
                   e.stopPropagation();
                   onRetry();
                 }}
-                className="flex items-center gap-1 text-[11px] font-semibold text-rose-400 hover:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 px-2 py-0.5 rounded-md transition-colors cursor-pointer"
+                className="flex items-center gap-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 bg-rose-100 dark:bg-rose-500/10 hover:bg-rose-200/70 dark:hover:bg-rose-500/20 px-2 py-0.5 rounded-md transition-colors cursor-pointer"
               >
                 <CdnIcon icon="solar:restart-bold" className="w-3 h-3" />
                 Retry
@@ -147,14 +146,14 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
         </div>
 
         {/* Message Content with Typing Effect */}
-        <div className="text-sm text-slate-200 leading-relaxed font-normal selection:bg-blue-500/30">
+        <div className="text-sm text-slate-800 dark:text-slate-200 leading-relaxed font-normal select-text selection:bg-blue-500/20 dark:selection:bg-blue-500/30">
           {isUser ? (
             <p className="whitespace-pre-wrap font-medium">{message.content}</p>
           ) : (
             <div className="inline">
               <MarkdownRenderer content={typedContent} />
               {isTyping && (
-                <span className="inline-block w-1.5 h-4 ml-0.5 bg-blue-400 animate-pulse rounded-xs align-middle" />
+                <span className="inline-block w-1.5 h-4 ml-0.5 bg-blue-500 dark:bg-blue-400 animate-pulse rounded-xs align-middle" />
               )}
             </div>
           )}
@@ -164,7 +163,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
       {/* User Avatar (on right) */}
       {isUser && (
         <div className="flex-shrink-0 pt-1">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-slate-700 to-slate-800 border border-slate-600/40 flex items-center justify-center text-slate-200 shadow-xs">
+          <div className="w-8 h-8 rounded-xl bg-slate-200 dark:bg-gradient-to-tr dark:from-slate-700 dark:to-slate-800 border border-slate-300/70 dark:border-slate-600/40 flex items-center justify-center text-slate-700 dark:text-slate-200 shadow-xs">
             <CdnIcon icon="solar:user-bold-duotone" className="w-4 h-4" />
           </div>
         </div>
