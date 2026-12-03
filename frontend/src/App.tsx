@@ -1,20 +1,47 @@
 import { useState, useEffect } from 'react';
-import { Navbar } from './components/Navbar';
+import { Navbar, type AppPage } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
 import { FileUploadModal } from './components/FileUploadModal';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ChatPage } from './pages/ChatPage';
+import { LandingPage } from './pages/LandingPage';
 import { documentService } from './services/documentService';
 import { useChat } from './hooks/useChat';
 import type { DocumentItem } from './types';
 
+function getPageFromPath(): AppPage {
+  if (typeof window !== 'undefined' && window.location.pathname === '/workspace') {
+    return 'workspace';
+  }
+  return 'home';
+}
+
 function MainApp() {
+  const [activePage, setActivePage] = useState<AppPage>(getPageFromPath);
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [selectedDocIds, setSelectedDocIds] = useState<string[]>([]);
   const [deletingDocId, setDeletingDocId] = useState<string | null>(null);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const { user } = useAuth();
+
+  const navigateTo = (page: AppPage) => {
+    setActivePage(page);
+    if (typeof window !== 'undefined') {
+      const targetPath = page === 'workspace' ? '/workspace' : '/';
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({ page }, '', targetPath);
+      }
+    }
+  };
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setActivePage(getPageFromPath());
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   const {
     conversations,
@@ -74,49 +101,66 @@ function MainApp() {
 
   return (
     <div className="flex flex-col h-full w-full bg-slate-50 text-slate-900 dark:bg-[#090d16] dark:text-slate-100 overflow-hidden overscroll-none select-text transition-colors duration-200">
-      {/* Top Navigation */}
+      {/* Top Navigation (2 Pages: Home & Workspace) */}
       <Navbar
-        onOpenUpload={() => setIsUploadModalOpen(true)}
+        activePage={activePage}
+        onNavigate={navigateTo}
+        onOpenUpload={() => {
+          navigateTo('workspace');
+          setIsUploadModalOpen(true);
+        }}
         documentCount={documents.length}
         selectedCount={selectedDocIds.length}
       />
 
-      {/* Main App Workspace */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* Left Context & Thread History Sidebar */}
-        <Sidebar
-          conversations={conversations}
-          currentConversationId={currentConversationId}
-          onSelectConversation={handleSelectThread}
-          onNewChat={handleNewChatClick}
-          onRenameConversation={renameConversation}
-          onDeleteConversation={deleteConversation}
-          documents={documents}
-          selectedDocIds={selectedDocIds}
-          onToggleDocFilter={handleToggleDocFilter}
-          onDeleteDocument={handleDeleteDocument}
-          deletingDocId={deletingDocId}
-          onSelectAllDocs={() => setSelectedDocIds(documents.map((d) => d.id))}
-          onClearDocFilters={() => setSelectedDocIds([])}
+      {activePage === 'home' ? (
+        /* Page 1: Home / Landing Page */
+        <LandingPage
+          onEnterWorkspace={() => navigateTo('workspace')}
+          onOpenUpload={() => {
+            navigateTo('workspace');
+            setIsUploadModalOpen(true);
+          }}
+          documentCount={documents.length}
         />
-
-        {/* Unified Chat Workspace */}
-        <main className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
-          <ChatPage
-            messages={messages}
-            isLoading={isChatLoading}
-            onSendMessage={(q) => sendMessage(q, selectedDocIds, documents.length > 0)}
+      ) : (
+        /* Page 2: Workspace (Sidebar + ChatPage) */
+        <div className="flex-1 flex overflow-hidden">
+          {/* Left Context & Thread History Sidebar */}
+          <Sidebar
+            conversations={conversations}
+            currentConversationId={currentConversationId}
+            onSelectConversation={handleSelectThread}
             onNewChat={handleNewChatClick}
-            onRetry={() => retryLastQuestion(selectedDocIds, documents.length > 0)}
+            onRenameConversation={renameConversation}
+            onDeleteConversation={deleteConversation}
+            documents={documents}
             selectedDocIds={selectedDocIds}
-            selectedFilenames={documents
-              .filter((d) => selectedDocIds.includes(d.id))
-              .map((d) => d.original_filename)}
-            hasDocuments={documents.length > 0}
-            onOpenUploadModal={() => setIsUploadModalOpen(true)}
+            onToggleDocFilter={handleToggleDocFilter}
+            onDeleteDocument={handleDeleteDocument}
+            deletingDocId={deletingDocId}
+            onSelectAllDocs={() => setSelectedDocIds(documents.map((d) => d.id))}
+            onClearDocFilters={() => setSelectedDocIds([])}
           />
-        </main>
-      </div>
+
+          {/* Unified Chat Workspace */}
+          <main className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+            <ChatPage
+              messages={messages}
+              isLoading={isChatLoading}
+              onSendMessage={(q) => sendMessage(q, selectedDocIds, documents.length > 0)}
+              onNewChat={handleNewChatClick}
+              onRetry={() => retryLastQuestion(selectedDocIds, documents.length > 0)}
+              selectedDocIds={selectedDocIds}
+              selectedFilenames={documents
+                .filter((d) => selectedDocIds.includes(d.id))
+                .map((d) => d.original_filename)}
+              hasDocuments={documents.length > 0}
+              onOpenUploadModal={() => setIsUploadModalOpen(true)}
+            />
+          </main>
+        </div>
+      )}
 
       {/* Multi-Format File Upload Modal */}
       <FileUploadModal

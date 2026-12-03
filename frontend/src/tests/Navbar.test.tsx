@@ -50,4 +50,21 @@ describe('Navbar Component', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(true);
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
   });
+
+  it('switches cleanly between the 2 pages: Home and Workspace', () => {
+    const onNavigate = vi.fn();
+    render(
+      <ThemeProvider>
+        <Navbar activePage="home" onNavigate={onNavigate} documentCount={2} />
+      </ThemeProvider>
+    );
+
+    const homeBtn = screen.getByRole('button', { name: /^Home$/i });
+    const workspaceTab = screen.getByRole('button', { name: /^Workspace$/i });
+    expect(homeBtn).toHaveAttribute('aria-current', 'page');
+    expect(workspaceTab).not.toHaveAttribute('aria-current');
+
+    fireEvent.click(workspaceTab);
+    expect(onNavigate).toHaveBeenCalledWith('workspace');
+  });
 });
