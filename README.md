@@ -1,4 +1,4 @@
-# DocMind.AI — Multi-Modal Hybrid RAG & Deterministic Tabular Intelligence Engine
+# DocMind.ai — Multi-Modal Hybrid RAG & Deterministic Tabular Intelligence Engine
 
 > **Production-grade, low-latency Document Intelligence platform** combining **1024-dimensional dense vector retrieval** (`BAAI/bge-m3` + Qdrant HNSW), **zero-`eval` deterministic Pandas analytics**, **multi-intent conversational routing**, and **grounded LLM synthesis** (Google Gemini / OpenAI-compatible endpoints) backed by **PostgreSQL / SQLite dual-fallback persistence**.
 
